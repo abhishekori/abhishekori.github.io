@@ -1,0 +1,5 @@
+/* 3D exercise figure + body map styling (body/equipment colours are computed in js/figure.js) */
+.fig { width: 100%; height: 100%; display: block; user-select: none; -webkit-user-select: none; }
+.fig .fl { fill: #161b24; stroke: #252c39; stroke-width: 1; }
+.fig .flg { stroke: #1e2430; stroke-width: 1; }
+.fig .shadow { fill: rgba(0, 0, 0, .38); }

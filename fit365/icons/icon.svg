@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#0c0f14"/>
+  <g stroke="#c6f24e" stroke-linecap="round" fill="none">
+    <path d="M136 256h240" stroke-width="30"/>
+    <path d="M150 186v140M362 186v140" stroke-width="44"/>
+    <path d="M96 216v80M416 216v80" stroke-width="36"/>
+  </g>
+  <text x="256" y="440" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="86" font-weight="800" fill="#eef2f7" text-anchor="middle" letter-spacing="-3">365</text>
+</svg>
