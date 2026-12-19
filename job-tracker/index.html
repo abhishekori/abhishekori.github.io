@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Job Search Tracker</title>
+<style>
+:root{
+  --bg:#f5f6f8;--panel:#fff;--panel2:#fafbfc;--ink:#1a1d23;--muted:#667085;--faint:#98a2b3;--line:#e4e7ec;
+  --accent:#3451d1;--accent-soft:#eef1fd;--red:#c4320a;--red-soft:#fef3f2;--amber:#b54708;--amber-soft:#fffaeb;
+  --green:#067647;--green-soft:#ecfdf3;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+  --radius:10px;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0f1115;--panel:#171a21;--panel2:#1c2029;--ink:#e6e8ec;--muted:#98a2b3;--faint:#667085;--line:#2a2f3a;
+  --accent:#7b93ff;--accent-soft:#1e2540;--red:#f97066;--red-soft:#2d1a18;--amber:#fdb022;--amber-soft:#2b2212;
+  --green:#47cd89;--green-soft:#11291e;--shadow:0 1px 2px rgba(0,0,0,.4);
+}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:13.5px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:var(--accent)}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 11px;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--faint)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn.small{padding:3px 8px;font-size:12px}
+.btn.danger{color:var(--red)}
+input[type=text],input[type=url],input[type=date],input[type=number],input[type=search],select,textarea{
+  border:1px solid var(--line);background:var(--panel);border-radius:7px;padding:6px 8px;width:100%;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+textarea{resize:vertical;min-height:60px}
+
+/* header */
+header{display:flex;align-items:center;gap:10px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header h1{font-size:16px;margin:0 8px 0 0;font-weight:650;letter-spacing:-.01em}
+header .search{width:240px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:6px 11px}
+.seg button.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.spacer{flex:1}
+.folder-status{font-size:12px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;background:var(--faint)}
+.dot.ok{background:var(--green)}.dot.warn{background:var(--amber)}
+.menu{position:relative}
+.menu-list{position:absolute;right:0;top:calc(100% + 4px);background:var(--panel);border:1px solid var(--line);border-radius:9px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:4px;min-width:190px;z-index:30;display:none}
+.menu-list.open{display:block}
+.menu-list button{display:block;width:100%;text-align:left;border:0;background:none;padding:7px 10px;border-radius:6px}
+.menu-list button:hover{background:var(--panel2)}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;padding:14px 18px 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px}
+.stat .k{font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.stat .v{font-size:22px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}
+.stat .s{font-size:12px;color:var(--muted)}
+.bar{height:5px;background:var(--line);border-radius:3px;margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent);border-radius:3px}
+.stat.alert .v{color:var(--red)}
+
+/* attention */
+.attention{margin:12px 18px 0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius)}
+.attention summary{padding:9px 12px;cursor:pointer;font-weight:600;list-style:none;display:flex;gap:8px;align-items:center}
+.attention summary::-webkit-details-marker{display:none}
+.attention summary .count{background:var(--red-soft);color:var(--red);border-radius:10px;padding:0 7px;font-size:12px}
+.att-list{display:flex;flex-direction:column;border-top:1px solid var(--line);max-height:190px;overflow:auto}
+.att{display:flex;gap:10px;align-items:center;padding:7px 12px;border-bottom:1px solid var(--line);cursor:pointer}
+.att:last-child{border-bottom:0}
+.att:hover{background:var(--panel2)}
+.tag{font-size:11px;font-weight:600;border-radius:5px;padding:1px 6px;white-space:nowrap}
+.tag.red{background:var(--red-soft);color:var(--red)}
+.tag.amber{background:var(--amber-soft);color:var(--amber)}
+.tag.blue{background:var(--accent-soft);color:var(--accent)}
+.tag.green{background:var(--green-soft);color:var(--green)}
+.tag.grey{background:var(--panel2);color:var(--muted);border:1px solid var(--line)}
+.att .what{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.att .muted{color:var(--muted)}
+
+/* board */
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.board{flex:1;min-height:0;display:flex;gap:12px;padding:14px 18px 18px;overflow-x:auto;align-items:stretch}
+.col{flex:0 0 272px;display:flex;flex-direction:column;background:var(--panel2);border:1px solid var(--line);border-radius:var(--radius);min-height:0}
+.col.collapsed{flex-basis:46px}
+.col.collapsed .col-body,.col.collapsed .col-head .n,.col.collapsed .col-head .hint{display:none}
+.col.collapsed .col-head{writing-mode:vertical-rl;padding:12px 0;align-items:center;height:100%;cursor:pointer}
+.col-head{display:flex;align-items:center;gap:7px;padding:10px 12px;font-weight:600;border-bottom:1px solid var(--line)}
+.col-head .n{color:var(--muted);font-weight:500}
+.col-head .hint{margin-left:auto;font-weight:400;color:var(--faint);font-size:11.5px}
+.col-body{flex:1;overflow-y:auto;padding:8px;display:flex;flex-direction:column;gap:8px;min-height:60px}
+.col.drop{outline:2px dashed var(--accent);outline-offset:-2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:9px 10px;box-shadow:var(--shadow);cursor:pointer;position:relative}
+.card:hover{border-color:var(--faint)}
+.card.dragging{opacity:.4}
+.card .co{font-weight:650;display:flex;align-items:center;gap:6px}
+.card .co .pr{width:7px;height:7px;border-radius:50%;flex:none}
+.pr.high{background:var(--red)}.pr.med{background:var(--amber)}.pr.low{background:var(--faint)}
+.card .role{color:var(--ink);opacity:.85;margin-top:1px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card .meta{color:var(--muted);font-size:12px;margin-top:4px;display:flex;flex-wrap:wrap;gap:4px 8px}
+.card .badges{display:flex;gap:4px;flex-wrap:wrap;margin-top:6px;align-items:center}
+.card .next{margin-top:7px;padding-top:6px;border-top:1px dashed var(--line);font-size:12px;display:flex;gap:6px;align-items:baseline}
+.card .next .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .age{position:absolute;top:8px;right:9px;font-size:11px;color:var(--faint)}
+.card .acts{display:flex;gap:4px;align-items:center;margin-top:7px;padding-top:6px;border-top:1px solid var(--line)}
+.card .acts .adv{flex:1;justify-content:center;background:var(--accent-soft);border-color:transparent;color:var(--accent);font-weight:600}
+.card .acts .adv:hover{background:var(--accent);color:#fff}
+.card .acts select{width:auto;padding:2px 4px;font-size:12px;color:var(--muted)}
+.stars{color:var(--amber);letter-spacing:-1px;font-size:12px}
+.empty{color:var(--faint);text-align:center;padding:16px 6px;font-size:12px}
+
+/* table */
+.table-wrap{flex:1;overflow:auto;padding:14px 18px 18px}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:var(--panel2);cursor:pointer;user-select:none;position:sticky;top:0}
+td.wrap{white-space:normal;min-width:220px}
+tr:hover td{background:var(--panel2);cursor:pointer}
+tr:last-child td{border-bottom:0}
+
+/* drawer */
+.scrim{position:fixed;inset:0;background:rgba(10,12,16,.35);z-index:40;display:none}
+.scrim.open{display:block}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);background:var(--panel);z-index:41;transform:translateX(100%);transition:transform .18s ease;display:flex;flex-direction:column;border-left:1px solid var(--line)}
+.drawer.open{transform:none}
+.d-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:flex-start}
+.d-head .title{flex:1;min-width:0}
+.d-head .title .c{font-size:17px;font-weight:650}
+.d-head .title .r{color:var(--muted)}
+.d-body{flex:1;overflow-y:auto;padding:14px 18px 30px}
+.d-actions{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.grid2 .full{grid-column:1/-1}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+label.f > span{font-weight:500}
+.sec{margin-top:20px}
+.sec h3{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.sec h3 .btn{margin-left:auto;text-transform:none;letter-spacing:0}
+.quick{display:flex;gap:4px;margin-top:4px}
+.contact{display:grid;grid-template-columns:1fr 1fr 1.3fr auto;gap:6px;margin-bottom:6px}
+.tl-add{display:grid;grid-template-columns:110px 130px 1fr auto;gap:6px;margin-bottom:10px}
+.tl{border-left:2px solid var(--line);margin-left:6px;padding-left:14px}
+.tl-item{position:relative;padding:4px 0 10px}
+.tl-item::before{content:"";position:absolute;left:-19px;top:9px;width:8px;height:8px;border-radius:50%;background:var(--faint);border:2px solid var(--panel)}
+.tl-item.stage::before{background:var(--accent)}
+.tl-item .when{font-size:11.5px;color:var(--muted)}
+.tl-item .x{float:right;opacity:0;border:0;background:none;color:var(--muted)}
+.tl-item:hover .x{opacity:1}
+.jd{white-space:pre-wrap;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 12px;max-height:320px;overflow:auto;font-size:12.5px}
+.files{display:flex;gap:6px;flex-wrap:wrap}
+.stars-input button{border:0;background:none;font-size:18px;color:var(--line);padding:0 1px;line-height:1}
+.stars-input button.on{color:var(--amber)}
+.chk{display:flex;gap:6px;align-items:center;color:var(--ink);font-size:13px}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(10,12,16,.4)}
+.modal.open{display:flex}
+.modal .box{background:var(--panel);border-radius:12px;padding:18px;width:min(440px,92vw);box-shadow:0 20px 50px rgba(0,0,0,.25)}
+.modal h2{margin:0 0 4px;font-size:16px}
+.modal p{margin:0 0 12px;color:var(--muted)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--panel);padding:8px 14px;border-radius:8px;font-size:13px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+.welcome{margin:40px auto;max-width:560px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:24px;text-align:center}
+.welcome h2{margin:0 0 6px}
+.welcome p{color:var(--muted)}
+kbd{font:11px ui-monospace,Menlo,monospace;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;color:var(--muted)}
+@media (max-width:1000px){.stats{grid-template-columns:repeat(3,1fr)}header .search{width:160px}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Job Search</h1>
+  <input type="search" class="search" id="q" placeholder="Search company, role, notes…  ( / )">
+  <select id="fPrio" style="width:auto">
+    <option value="all">All priorities</option><option value="high">High</option><option value="med">Medium</option><option value="low">Low</option>
+  </select>
+  <div class="seg" id="viewSeg"><button data-v="board" class="on">Board</button><button data-v="table">Table</button></div>
+  <label class="chk"><input type="checkbox" id="showClosed"> Show closed</label>
+  <span class="spacer"></span>
+  <span class="folder-status" id="folderStatus"></span>
+  <button class="btn" id="syncBtn" title="Rescan the job folders for new jobs and resumes">↻ Sync folder</button>
+  <button class="btn primary" id="addBtn">+ Add job <kbd style="color:#fff;border-color:rgba(255,255,255,.4)">N</kbd></button>
+  <div class="menu">
+    <button class="btn" id="menuBtn">⋯</button>
+    <div class="menu-list" id="menuList">
+      <button data-act="connect">Connect / change job folder…</button>
+      <button data-act="settings">Settings…</button>
+      <button data-act="csv">Export CSV</button>
+      <button data-act="export">Export backup (JSON)</button>
+      <button data-act="import">Import backup (JSON)…</button>
+    </div>
+  </div>
+</header>
+
+<section class="stats" id="stats"></section>
+<details class="attention" id="attention" open><summary></summary><div class="att-list"></div></details>
+<main id="main"></main>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer"></aside>
+<div class="modal" id="modal"><div class="box" id="modalBox"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<script>
+/* ---------- constants ---------- */
+const STAGES = [
+  {id:'saved',     name:'Saved',            hint:'to tailor'},
+  {id:'ready',     name:'Resume ready',     hint:'to apply'},
+  {id:'applied',   name:'Applied',          hint:'waiting'},
+  {id:'screen',    name:'Recruiter screen', hint:''},
+  {id:'interview', name:'Interviewing',     hint:''},
+  {id:'offer',     name:'Offer',            hint:''},
+  {id:'closed',    name:'Closed',           hint:''},
+];
+const STAGE_IDX = Object.fromEntries(STAGES.map((s,i)=>[s.id,i]));
+const OUTCOMES = ['Rejected','Ghosted','Withdrew','Not a fit (dropped)','Declined offer','Accepted offer'];
+const ENTRY_TYPES = ['Note','Email','Call','Interview','Follow-up','Referral'];
+const PRIO_LABEL = {high:'High',med:'Medium',low:'Low'};
+const SKIP_FOLDERS = new Set(['chrome-plugin','node_modules']);
+const LS_KEY = 'jobtracker.v1';
+const TRACKER_FILE = 'tracker.json';
+
+/* ---------- state ---------- */
+let state = {
+  version:1, savedAt:null, jobs:[],
+  settings:{
+    weeklyGoal:10, followUpDays:7, staleDays:5,
+    rootPath:'' /* private: comes from tracker.json or Settings, never hardcode it here */,
+    ignored:[]
+  }
+};
+const ui = {view:'board', q:'', prio:'all', showClosed:false, openId:null, sort:{key:'due',dir:1}, collapsedClosed:true};
+let dirHandle = null, folderState = 'none'; // none | ok | needs-permission
+
+/* ---------- utils ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4);
+const pad = n => String(n).padStart(2,'0');
+const toDateStr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today = () => toDateStr(new Date());
+const parseDate = s => { if(!s) return null; const [y,m,d] = s.slice(0,10).split('-').map(Number); return new Date(y,m-1,d); };
+const daysSince = s => { const d = parseDate(s); if(!d) return null; return Math.round((parseDate(today()) - d)/864e5); };
+const addDays = (n, from=today()) => { const d = parseDate(from); d.setDate(d.getDate()+n); return toDateStr(d); };
+const fmtDate = s => { const d = parseDate(s); if(!d) return ''; return d.toLocaleDateString(undefined,{month:'short',day:'numeric'}); };
+const stars = n => n ? '★'.repeat(n) + '<span style="color:var(--line)">' + '★'.repeat(5-n) + '</span>' : '';
+let toastT;
+function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),2200); }
+function debounce(fn,ms){ let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a),ms); }; }
+
+function newJob(over={}){
+  const now = new Date().toISOString();
+  return Object.assign({
+    id:uid(), company:'', role:'', location:'', workplace:'', salary:'', url:'', source:'', jobId:'',
+    folder:'', files:{}, description:'',
+    stage:'saved', outcome:'', priority:'med', fit:0, referral:false,
+    appliedDate:'', nextAction:'', nextActionDate:'',
+    contacts:[], history:[{at:now, type:'stage', text:'Added to Saved', stage:'saved'}], notes:'',
+    createdAt:now, stageChangedAt:now, updatedAt:now
+  }, over);
+}
+
+/* ---------- persistence ---------- */
+function loadLocal(){
+  try{ const raw = localStorage.getItem(LS_KEY); if(raw){ const s = JSON.parse(raw); s.settings = Object.assign({}, state.settings, s.settings); state = s; } }catch(e){ console.warn(e); }
+}
+const writeFolderSoon = debounce(writeTrackerFile, 800);
+function save(){
+  state.savedAt = new Date().toISOString();
+  localStorage.setItem(LS_KEY, JSON.stringify(state));
+  if(folderState==='ok') writeFolderSoon();
+}
+async function writeTrackerFile(){
+  if(!dirHandle || folderState!=='ok') return;
+  try{
+    const fh = await dirHandle.getFileHandle(TRACKER_FILE,{create:true});
+    const w = await fh.createWritable(); await w.write(JSON.stringify(state,null,1)); await w.close();
+  }catch(e){ console.warn('tracker write failed',e); folderState='needs-permission'; renderFolderStatus(); }
+}
+
+/* IndexedDB: remembers the folder handle between visits */
+function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open('jobtracker',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function idbGet(k){ const db=await idb(); return new Promise((res,rej)=>{ const q=db.transaction('kv').objectStore('kv').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); }
+async function idbSet(k,v){ const db=await idb(); return new Promise((res,rej)=>{ const tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(v,k); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); }); }
+
+/* ---------- folder sync ---------- */
+async function connectFolder(){
+  if(!window.showDirectoryPicker){ alert('Folder sync needs Chrome or Edge. You can still use the tracker; data is saved in this browser.'); return; }
+  try{
+    dirHandle = await window.showDirectoryPicker({id:'jobtracker', mode:'readwrite'});
+    await idbSet('dir', dirHandle);
+    folderState = 'ok';
+    if(await adoptTrackerFile(true)) await scanFolder(true);
+  }catch(e){ if(e.name!=='AbortError'){ console.error(e); alert('Could not open that folder: '+e.message); } }
+  renderAll();
+}
+async function reconnect(){
+  if(!dirHandle) return connectFolder();
+  const p = await dirHandle.requestPermission({mode:'readwrite'});
+  if(p==='granted'){ folderState='ok'; if(await adoptTrackerFile()) await scanFolder(true); renderAll(); }
+}
+async function tryRestoreFolder(){
+  if(!window.showDirectoryPicker) return;
+  try{
+    const h = await idbGet('dir'); if(!h) return;
+    dirHandle = h;
+    const p = await h.queryPermission({mode:'readwrite'});
+    folderState = p==='granted' ? 'ok' : 'needs-permission';
+    if(folderState==='ok' && await adoptTrackerFile()) await scanFolder(false);
+  }catch(e){ console.warn(e); }
+}
+/* tracker.json in the folder wins if it is newer than this browser's copy (e.g. edited on another Mac).
+   firstConnect: the folder always wins, and jobs only this browser has are added to it.
+   Returns false if the file exists but can't be read; sync must then stop so it is never overwritten. */
+async function adoptTrackerFile(firstConnect){
+  let s;
+  try{
+    const fh = await dirHandle.getFileHandle(TRACKER_FILE);
+    s = JSON.parse(await (await fh.getFile()).text());
+    if(!s || !Array.isArray(s.jobs)) throw new Error('unexpected content');
+  }catch(e){
+    if(e.name==='NotFoundError') return true; // no tracker.json yet
+    console.warn('tracker read failed',e);
+    folderState = 'needs-permission';
+    toast('Could not read tracker.json, so sync is paused. Click Reconnect to retry.');
+    return false;
+  }
+  if(firstConnect || !state.savedAt || (s.savedAt && s.savedAt > state.savedAt)){
+    const extra = firstConnect ? state.jobs.filter(j => !s.jobs.some(x => x.id===j.id || (j.jobId && x.jobId===j.jobId) || (j.folder && x.folder===j.folder))) : [];
+    s.settings = Object.assign({}, state.settings, s.settings);
+    s.jobs.push(...extra);
+    state = s;
+    if(extra.length) save(); else localStorage.setItem(LS_KEY, JSON.stringify(state));
+  }
+  return true;
+}
+function parseFolderName(name){
+  const clean = name.replace(/\s-\s\d{4}-\d{2}-\d{2}$/,'');
+  const i = clean.indexOf(' - ');
+  return i<0 ? {company:clean, role:''} : {company:clean.slice(0,i), role:clean.slice(i+3)};
+}
+async function readFolderJob(name, h){
+  const files = {}; let meta = null, earliest = Infinity, resumeM = 0;
+  for await (const [fn, fh] of h.entries()){
+    if(fh.kind!=='file' || fn.startsWith('.')) continue;
+    const l = fn.toLowerCase();
+    let f = null; try{ f = await fh.getFile(); earliest = Math.min(earliest, f.lastModified); }catch(e){}
+    if(l==='job.json'){ try{ meta = JSON.parse(await f.text()); }catch(e){} }
+    else if(l==='jd.md') files.jd = fn;
+    else if(l.startsWith('jd analysis')) files.analysis = fn;
+    else if(l.includes('cover') && /\.(pdf|docx)$/.test(l)) files.cover = fn;
+    else if(/\.(pdf|docx)$/.test(l) && !l.includes('profile')){
+      const m = f ? f.lastModified : 0;
+      if(m >= resumeM){ files.resume = fn; resumeM = m; }
+    }
+  }
+  return {files, meta, earliest};
+}
+async function scanFolder(announce){
+  if(!dirHandle || folderState!=='ok') return;
+  let added = 0, updated = 0;
+  const ignored = new Set(state.settings.ignored||[]);
+  for await (const [name, h] of dirHandle.entries()){
+    if(h.kind!=='directory' || name.startsWith('.') || SKIP_FOLDERS.has(name.toLowerCase()) || !name.includes(' - ') || ignored.has(name)) continue;
+    const {files, meta, earliest} = await readFolderJob(name, h);
+    let job = state.jobs.find(j => j.folder===name) || (meta?.jobId && state.jobs.find(j => j.jobId && j.jobId===meta.jobId && !j.folder));
+    if(job){
+      const before = JSON.stringify(job.files||{});
+      job.folder = name; job.files = files;
+      if(meta){ for(const k of ['location','salary','url','jobId','source','workplace']) if(!job[k] && meta[k]) job[k] = meta[k]; }
+      if(job.stage==='saved' && files.resume && !(job.history||[]).some(x=>x.stage==='ready')){
+        moveStage(job,'ready','Tailored resume found in folder');
+      }
+      if(before !== JSON.stringify(files)) updated++;
+      continue;
+    }
+    const fromName = parseFolderName(name);
+    const company = meta?.company || fromName.company;
+    let role = meta?.title || fromName.role;
+    if(role.startsWith(company+' - ')) role = role.slice(company.length+3);
+    const created = meta?.savedAt ? new Date(meta.savedAt) : (isFinite(earliest) ? new Date(earliest) : new Date());
+    const stage = files.resume ? 'ready' : 'saved';
+    const iso = created.toISOString();
+    state.jobs.push(newJob({
+      company, role, folder:name, files,
+      location:meta?.location||'', workplace:meta?.workplace||'', salary:meta?.salary||'', url:meta?.url||'',
+      jobId:meta?.jobId||'', source:meta?.source||'', description:meta?.description||'',
+      stage, createdAt:iso, stageChangedAt:iso, updatedAt:iso,
+      history:[{at:iso, type:'stage', text:'Saved from '+(meta?.source||'folder'), stage:'saved'}]
+        .concat(stage==='ready' ? [{at:iso,type:'stage',text:'Tailored resume found in folder',stage:'ready'}] : [])
+    }));
+    added++;
+  }
+  if(added || updated) save();
+  if(announce) toast(added||updated ? `Sync: ${added} new, ${updated} updated` : 'Sync: everything up to date');
+}
+async function fileFromFolder(folder, name){
+  const d = await dirHandle.getDirectoryHandle(folder);
+  return (await d.getFileHandle(name)).getFile();
+}
+
+/* ---------- domain logic ---------- */
+function moveStage(job, stage, text){
+  if(job.stage===stage) return;
+  const now = new Date().toISOString();
+  job.stage = stage; job.stageChangedAt = now; job.updatedAt = now;
+  if(stage!=='closed') job.outcome = '';
+  if(stage==='applied' && !job.appliedDate){
+    job.appliedDate = today();
+    if(!job.nextActionDate){ job.nextAction = 'Follow up if no response'; job.nextActionDate = addDays(state.settings.followUpDays); }
+  }
+  job.history = job.history || [];
+  job.history.push({at:now, type:'stage', stage, text: text || ('Moved to '+STAGES[STAGE_IDX[stage]].name + (job.outcome?` — ${job.outcome}`:''))});
+}
+function requestStage(job, stage){
+  if(stage===job.stage) return;
+  if(stage==='closed'){
+    askOutcome(job).then(outcome=>{
+      if(!outcome) return;
+      job.outcome = outcome;
+      moveStage(job,'closed','Closed — '+outcome);
+      job.nextAction=''; job.nextActionDate='';
+      save(); renderAll();
+    });
+    return;
+  }
+  moveStage(job, stage); save(); renderAll();
+}
+function reached(job){
+  const s = new Set((job.history||[]).filter(h=>h.stage).map(h=>h.stage));
+  s.add(job.stage);
+  if(job.appliedDate) s.add('applied');
+  return s;
+}
+function filteredJobs(){
+  const q = ui.q.trim().toLowerCase();
+  return state.jobs.filter(j=>{
+    if(ui.prio!=='all' && j.priority!==ui.prio) return false;
+    if(!q) return true;
+    const hay = [j.company,j.role,j.location,j.notes,j.nextAction,j.salary,(j.contacts||[]).map(c=>c.name).join(' ')].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+}
+function dueState(j){
+  if(!j.nextActionDate || j.stage==='closed') return null;
+  const d = daysSince(j.nextActionDate);
+  if(d>0) return {cls:'red', label: d===1?'1 day late':`${d} days late`};
+  if(d===0) return {cls:'amber', label:'Due today'};
+  return {cls:'grey', label: fmtDate(j.nextActionDate)};
+}
+function attentionItems(){
+  const s = state.settings, out = [];
+  for(const j of state.jobs){
+    if(j.stage==='closed') continue;
+    const inStage = daysSince((j.stageChangedAt||'').slice(0,10)) ?? 0;
+    if(j.nextActionDate && daysSince(j.nextActionDate) >= 0){
+      const d = daysSince(j.nextActionDate);
+      out.push({j, sev:2+d, tag: d>0?['red',`${d}d overdue`]:['amber','Today'], text: j.nextAction || 'Next step due'});
+    } else if(j.stage==='applied' && !j.nextActionDate && daysSince(j.appliedDate) >= s.followUpDays){
+      out.push({j, sev:2, tag:['amber',`${daysSince(j.appliedDate)}d no reply`], text:'Follow up, or close as Ghosted after ~3 weeks'});
+    } else if(j.stage==='ready' && inStage >= 2){
+      out.push({j, sev:1.5, tag:['blue',`Ready ${inStage}d`], text:'Resume is tailored — apply'});
+    } else if(j.stage==='saved' && inStage >= s.staleDays){
+      out.push({j, sev:1, tag:['grey',`Saved ${inStage}d`], text:'Tailor the resume or drop it'});
+    } else if((j.stage==='screen'||j.stage==='interview'||j.stage==='offer') && !j.nextActionDate){
+      out.push({j, sev:1.8, tag:['blue','No next step'], text:'Add the next step (thank-you note, prep, follow-up)'});
+    }
+  }
+  return out.sort((a,b)=>b.sev-a.sev);
+}
+
+/* ---------- render: header / stats / attention ---------- */
+function renderFolderStatus(){
+  const el = $('#folderStatus');
+  if(folderState==='ok') el.innerHTML = `<span class="dot ok"></span>Synced to folder <b>${esc(dirHandle.name)}</b>`;
+  else if(folderState==='needs-permission') el.innerHTML = `<span class="dot warn"></span><button class="btn small" id="reconn">Reconnect “${esc(dirHandle?.name||'folder')}”</button>`;
+  else el.innerHTML = `<span class="dot"></span><button class="btn small" id="conn">Connect job folder</button>`;
+  $('#reconn')?.addEventListener('click', reconnect);
+  $('#conn')?.addEventListener('click', connectFolder);
+  $('#syncBtn').style.display = folderState==='ok' ? '' : 'none';
+}
+function renderStats(){
+  const jobs = state.jobs, s = state.settings;
+  const active = jobs.filter(j=>j.stage!=='closed');
+  const weekStart = (()=>{ const d=parseDate(today()); const wd=(d.getDay()+6)%7; d.setDate(d.getDate()-wd); return toDateStr(d); })();
+  const appliedWeek = jobs.filter(j=>j.appliedDate && j.appliedDate>=weekStart).length;
+  const applied = jobs.filter(j=>reached(j).has('applied'));
+  const responded = applied.filter(j=>{ const r=reached(j); return r.has('screen')||r.has('interview')||r.has('offer'); });
+  const interviewed = applied.filter(j=>{ const r=reached(j); return r.has('interview')||r.has('offer'); });
+  const offers = jobs.filter(j=>reached(j).has('offer'));
+  const due = jobs.filter(j=>j.stage!=='closed' && j.nextActionDate && daysSince(j.nextActionDate)>=0).length;
+  const pct = (a,b)=> b ? Math.round(a/b*100)+'%' : '—';
+  const pipe = ['saved','ready','applied','screen','interview','offer'].map(id=>`${active.filter(j=>j.stage===id).length}`).join(' · ');
+  $('#stats').innerHTML = `
+    <div class="stat"><div class="k">Active</div><div class="v">${active.length}</div><div class="s" title="Saved · Ready · Applied · Screen · Interview · Offer">${pipe}</div></div>
+    <div class="stat"><div class="k">Applied this week</div><div class="v">${appliedWeek}<span class="s"> / ${s.weeklyGoal}</span></div><div class="bar"><i style="width:${Math.min(100,appliedWeek/Math.max(1,s.weeklyGoal)*100)}%"></i></div></div>
+    <div class="stat"><div class="k">Response rate</div><div class="v">${pct(responded.length,applied.length)}</div><div class="s">${responded.length} of ${applied.length} applications</div></div>
+    <div class="stat"><div class="k">Interview rate</div><div class="v">${pct(interviewed.length,applied.length)}</div><div class="s">${interviewed.length} reached interviews</div></div>
+    <div class="stat"><div class="k">Offers</div><div class="v">${offers.length}</div><div class="s">${jobs.filter(j=>j.outcome==='Rejected').length} rejections so far</div></div>
+    <div class="stat ${due?'alert':''}"><div class="k">Next steps due</div><div class="v">${due}</div><div class="s">today or overdue</div></div>`;
+}
+function renderAttention(){
+  const items = attentionItems(), el = $('#attention');
+  el.style.display = items.length ? '' : 'none';
+  el.querySelector('summary').innerHTML = `Needs attention <span class="count">${items.length}</span><span style="font-weight:400;color:var(--muted);font-size:12px">click to open the job</span>`;
+  el.querySelector('.att-list').innerHTML = items.map(it=>`
+    <div class="att" data-id="${it.j.id}"><span class="tag ${it.tag[0]}">${esc(it.tag[1])}</span>
+      <span class="what"><b>${esc(it.j.company)}</b> <span class="muted">${esc(it.j.role)}</span> — ${esc(it.text)}</span></div>`).join('');
+}
+
+/* ---------- render: board ---------- */
+function cardHTML(j){
+  const due = dueState(j);
+  const inStage = daysSince((j.stageChangedAt||'').slice(0,10));
+  const f = j.files||{};
+  const badges = [
+    j.fit ? `<span class="stars" title="Fit ${j.fit}/5">${stars(j.fit)}</span>` : '',
+    j.referral ? `<span class="tag green">Referral</span>` : '',
+    j.stage==='closed' && j.outcome ? `<span class="tag ${j.outcome.startsWith('Accepted')?'green':'grey'}">${esc(j.outcome)}</span>` : '',
+    f.resume ? `<span class="tag blue" title="${esc(f.resume)}">CV</span>` : (j.folder && j.stage==='saved' ? `<span class="tag grey">No CV yet</span>` : ''),
+    (j.contacts||[]).length ? `<span class="tag grey">${j.contacts.length} contact${j.contacts.length>1?'s':''}</span>` : '',
+  ].join('');
+  return `<div class="card" draggable="true" data-id="${j.id}">
+    <span class="age" title="Days in this stage">${inStage!=null?inStage+'d':''}</span>
+    <div class="co"><span class="pr ${j.priority}" title="${PRIO_LABEL[j.priority]} priority"></span>${esc(j.company||'Untitled')}</div>
+    <div class="role">${esc(j.role)}</div>
+    <div class="meta">${j.location?`<span>${esc(j.location)}</span>`:''}${j.salary?`<span>${esc(j.salary.replace(/\.00/g,''))}</span>`:''}${j.appliedDate?`<span>Applied ${fmtDate(j.appliedDate)}</span>`:''}</div>
+    ${badges.trim()?`<div class="badges">${badges}</div>`:''}
+    ${j.nextAction||due ? `<div class="next"><span class="t">→ ${esc(j.nextAction||'Next step')}</span>${due?`<span class="tag ${due.cls}">${due.label}</span>`:''}</div>`:''}
+    ${cardActionsHTML(j)}
+  </div>`;
+}
+// One-click status buttons on each card. NEXT_LABEL = text of the "advance" button per current stage.
+const NEXT_LABEL = {saved:'Resume ready', ready:'Mark applied', applied:'Got a screen', screen:'Interviewing', interview:'Got an offer', offer:'Close…'};
+function cardActionsHTML(j){
+  const i = STAGE_IDX[j.stage];
+  const next = j.stage==='offer' ? 'closed' : (STAGES[i+1] && STAGES[i+1].id!=='closed' ? STAGES[i+1].id : null);
+  const adv = j.stage==='closed'
+    ? `<button class="btn small adv" data-act="reopen" title="Move back to Saved">↺ Reopen</button>`
+    : next ? `<button class="btn small adv" data-act="move" data-to="${next}" title="Move to ${esc(STAGES[STAGE_IDX[next]].name)}">${esc(NEXT_LABEL[j.stage])} ▸</button>` : '';
+  const close = j.stage!=='closed' && j.stage!=='offer' ? `<button class="btn small ghost danger" data-act="move" data-to="closed" title="Close (rejected, ghosted, withdrew…)">✕ Close</button>` : '';
+  const pick = `<select data-act="pick" title="Move to any stage">${STAGES.map(s=>`<option value="${s.id}" ${s.id===j.stage?'selected':''}>${esc(s.name)}</option>`).join('')}</select>`;
+  return `<div class="acts">${adv}${close}${pick}</div>`;
+}
+function cardMove(j, to){
+  const from = j.stage;
+  requestStage(j, to);
+  if(j.stage!==from) toast(`${j.company||'Job'} → ${STAGES[STAGE_IDX[j.stage]].name}`);
+}
+function sortForColumn(a,b){
+  const pr = {high:0,med:1,low:2};
+  const da = a.nextActionDate||'9999', db = b.nextActionDate||'9999';
+  return (pr[a.priority]-pr[b.priority]) || da.localeCompare(db) || (b.fit-a.fit) || a.company.localeCompare(b.company);
+}
+function renderBoard(){
+  const jobs = filteredJobs();
+  const stages = STAGES.filter(s => s.id!=='closed' || ui.showClosed);
+  $('#main').innerHTML = `<div class="board">${stages.map(s=>{
+    const list = jobs.filter(j=>j.stage===s.id).sort(sortForColumn);
+    const collapsed = s.id==='closed' && ui.collapsedClosed;
+    return `<section class="col ${collapsed?'collapsed':''}" data-stage="${s.id}">
+      <div class="col-head" ${s.id==='closed'?'data-toggle="1" title="Click to expand/collapse"':''}>${esc(s.name)} <span class="n">${list.length}</span><span class="hint">${esc(s.hint)}</span></div>
+      <div class="col-body">${list.map(cardHTML).join('') || '<div class="empty">Drop a job here</div>'}</div>
+    </section>`;
+  }).join('')}</div>`;
+  if(!state.jobs.length) $('#main').insertAdjacentHTML('afterbegin', welcomeHTML());
+  bindBoard();
+}
+function welcomeHTML(){
+  return `<div class="welcome"><h2>Start your board</h2>
+    <p>Connect your <b>dallas-resume</b> folder to import every saved job (job.json, JD.md, tailored resumes). The board stays in sync and saves a <code>tracker.json</code> there, so it follows you through Google Drive.</p>
+    <p><button class="btn primary" onclick="connectFolder()">Connect job folder</button> &nbsp; <button class="btn" onclick="openNew()">Add a job by hand</button></p></div>`;
+}
+function bindBoard(){
+  document.querySelectorAll('.card').forEach(c=>{
+    c.addEventListener('click',()=>openDrawer(c.dataset.id));
+    const acts = c.querySelector('.acts');
+    if(acts){
+      const job = () => state.jobs.find(x=>x.id===c.dataset.id);
+      acts.addEventListener('click', e=>{
+        e.stopPropagation();
+        const b = e.target.closest('button[data-act]'); if(!b) return;
+        const j = job(); if(!j) return;
+        if(b.dataset.act==='reopen'){ j.outcome=''; moveStage(j,'saved','Reopened'); save(); renderAll(); toast(`${j.company||'Job'} reopened`); }
+        else cardMove(j, b.dataset.to);
+      });
+      acts.querySelector('select').addEventListener('change', e=>{ const j=job(); if(!j) return; const to=e.target.value; e.target.value=j.stage; cardMove(j, to); });
+      acts.addEventListener('mousedown', e=>e.stopPropagation());
+      acts.querySelectorAll('button,select').forEach(el=>el.setAttribute('draggable','false'));
+    }
+    c.addEventListener('dragstart',e=>{ e.dataTransfer.setData('text/plain',c.dataset.id); c.classList.add('dragging'); });
+    c.addEventListener('dragend',()=>c.classList.remove('dragging'));
+  });
+  document.querySelectorAll('.col').forEach(col=>{
+    col.addEventListener('dragover',e=>{ e.preventDefault(); col.classList.add('drop'); });
+    col.addEventListener('dragleave',e=>{ if(!col.contains(e.relatedTarget)) col.classList.remove('drop'); });
+    col.addEventListener('drop',e=>{
+      e.preventDefault(); col.classList.remove('drop');
+      const j = state.jobs.find(x=>x.id===e.dataTransfer.getData('text/plain'));
+      if(j) requestStage(j, col.dataset.stage);
+    });
+  });
+  document.querySelector('[data-toggle]')?.addEventListener('click',()=>{ ui.collapsedClosed=!ui.collapsedClosed; renderBoard(); });
+}
+
+/* ---------- render: table ---------- */
+const COLS = [
+  {k:'company',  t:'Company',   v:j=>j.company},
+  {k:'role',     t:'Role',      v:j=>j.role, wrap:true},
+  {k:'stage',    t:'Stage',     v:j=>STAGE_IDX[j.stage], show:j=>STAGES[STAGE_IDX[j.stage]].name + (j.outcome?` · ${j.outcome}`:'')},
+  {k:'priority', t:'Priority',  v:j=>({high:0,med:1,low:2})[j.priority], show:j=>`<span class="pr ${j.priority}" style="display:inline-block;width:7px;height:7px;border-radius:50%"></span> ${PRIO_LABEL[j.priority]}`, html:true},
+  {k:'fit',      t:'Fit',       v:j=>j.fit, show:j=>`<span class="stars">${stars(j.fit)}</span>`, html:true},
+  {k:'applied',  t:'Applied',   v:j=>j.appliedDate||'', show:j=>fmtDate(j.appliedDate)},
+  {k:'age',      t:'In stage',  v:j=>daysSince((j.stageChangedAt||'').slice(0,10))??0, show:j=>(daysSince((j.stageChangedAt||'').slice(0,10))??0)+'d'},
+  {k:'next',     t:'Next step', v:j=>j.nextAction, wrap:true},
+  {k:'due',      t:'Due',       v:j=>j.nextActionDate||'9999', show:j=>{ const d=dueState(j); return d?`<span class="tag ${d.cls}">${d.label}</span>`:''; }, html:true},
+  {k:'location', t:'Location',  v:j=>j.location},
+  {k:'salary',   t:'Salary',    v:j=>j.salary, show:j=>(j.salary||'').replace(/\.00/g,'')},
+];
+function renderTable(){
+  const {key,dir} = ui.sort, col = COLS.find(c=>c.k===key);
+  const jobs = filteredJobs().filter(j=>ui.showClosed||j.stage!=='closed').sort((a,b)=>{
+    const x=col.v(a), y=col.v(b); return (typeof x==='number'&&typeof y==='number' ? x-y : String(x).localeCompare(String(y))) * dir;
+  });
+  $('#main').innerHTML = `<div class="table-wrap"><table><thead><tr>${COLS.map(c=>`<th data-k="${c.k}">${c.t}${c.k===key?(dir>0?' ↑':' ↓'):''}</th>`).join('')}</tr></thead>
+    <tbody>${jobs.map(j=>`<tr data-id="${j.id}">${COLS.map(c=>`<td class="${c.wrap?'wrap':''}">${c.show?(c.html?c.show(j):esc(c.show(j))):esc(c.v(j))}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${COLS.length}" class="empty">No jobs match</td></tr>`}</tbody></table></div>`;
+  document.querySelectorAll('th').forEach(th=>th.addEventListener('click',()=>{ const k=th.dataset.k; ui.sort = {key:k, dir: ui.sort.key===k ? -ui.sort.dir : 1}; renderTable(); }));
+  document.querySelectorAll('tbody tr[data-id]').forEach(tr=>tr.addEventListener('click',()=>openDrawer(tr.dataset.id)));
+}
+
+function renderAll(){
+  renderFolderStatus(); renderStats(); renderAttention();
+  ui.view==='board' ? renderBoard() : renderTable();
+}
+const renderBehindDrawer = debounce(()=>{ renderStats(); renderAttention(); ui.view==='board'?renderBoard():renderTable(); }, 250);
+
+/* ---------- drawer ---------- */
+function field(label, key, j, type='text', cls=''){
+  return `<label class="f ${cls}"><span>${label}</span><input type="${type}" data-f="${key}" value="${esc(j[key])}"></label>`;
+}
+function openNew(){
+  const j = newJob(); j._new = true;
+  state.jobs.push(j); openDrawer(j.id);
+  setTimeout(()=>$('#drawer [data-f=company]')?.focus(), 50);
+}
+function openDrawer(id){
+  const j = state.jobs.find(x=>x.id===id); if(!j) return;
+  ui.openId = id;
+  const f = j.files||{};
+  const canFiles = folderState==='ok' && j.folder;
+  const hist = [...(j.history||[])].map((h,i)=>({...h,i})).reverse();
+  $('#drawer').innerHTML = `
+    <div class="d-head">
+      <div class="title"><div class="c">${esc(j.company||'New job')}</div><div class="r">${esc(j.role)}</div></div>
+      <button class="btn ghost" id="dClose" title="Close (Esc)">✕</button>
+    </div>
+    <div class="d-body">
+      <div class="d-actions">
+        ${j.url?`<a class="btn small" href="${esc(j.url)}" target="_blank" rel="noopener">Open posting ↗</a>`:''}
+        ${j.folder?`<button class="btn small" id="dTailor" title="Copies the /tailor-resume command for Claude Code">Copy tailor command</button>`:''}
+        ${canFiles && f.resume?`<button class="btn small" data-open="${esc(f.resume)}">Open resume</button>`:''}
+        ${canFiles && f.cover?`<button class="btn small" data-open="${esc(f.cover)}">Open cover letter</button>`:''}
+        ${j.folder?`<button class="btn small" id="dPath" title="${esc(j.folder)}">Copy folder path</button>`:''}
+        <span class="spacer"></span>
+        <button class="btn small danger" id="dDelete">Delete</button>
+      </div>
+
+      <div class="grid2">
+        <label class="f"><span>Stage</span><select id="dStage">${STAGES.map(s=>`<option value="${s.id}" ${s.id===j.stage?'selected':''}>${s.name}</option>`).join('')}</select></label>
+        ${j.stage==='closed'
+          ? `<label class="f"><span>Outcome</span><select data-f="outcome">${OUTCOMES.map(o=>`<option ${o===j.outcome?'selected':''}>${o}</option>`).join('')}</select></label>`
+          : `<label class="f"><span>Priority</span><select data-f="priority">${Object.entries(PRIO_LABEL).map(([k,v])=>`<option value="${k}" ${k===j.priority?'selected':''}>${v}</option>`).join('')}</select></label>`}
+        ${field('Company','company',j)}
+        ${field('Role','role',j)}
+        ${field('Location','location',j)}
+        ${field('Salary','salary',j)}
+        ${field('Posting URL','url',j,'url','full')}
+        ${field('Applied on','appliedDate',j,'date')}
+        <label class="f"><span>Fit (how well you match)</span>
+          <span class="stars-input" id="dFit">${[1,2,3,4,5].map(n=>`<button data-n="${n}" class="${n<=j.fit?'on':''}">★</button>`).join('')}</span></label>
+        <label class="chk full"><input type="checkbox" data-f="referral" ${j.referral?'checked':''}> I have a referral or warm intro</label>
+      </div>
+
+      <div class="sec">
+        <h3>Next step</h3>
+        <div class="grid2">
+          <label class="f"><span>What</span><input type="text" data-f="nextAction" value="${esc(j.nextAction)}" placeholder="e.g. Follow up with recruiter"></label>
+          <label class="f"><span>When</span><input type="date" data-f="nextActionDate" value="${esc(j.nextActionDate)}">
+            <span class="quick">${[['Today',0],['+3d',3],['+1w',7],['+2w',14]].map(([t,n])=>`<button class="btn small" data-due="${n}">${t}</button>`).join('')}<button class="btn small" data-due="clear">Clear</button></span></label>
+        </div>
+      </div>
+
+      <div class="sec">
+        <h3>People <button class="btn small" id="addContact">+ Add</button></h3>
+        <div id="contacts">${(j.contacts||[]).map((c,i)=>`
+          <div class="contact" data-i="${i}">
+            <input type="text" data-c="name" value="${esc(c.name)}" placeholder="Name">
+            <input type="text" data-c="title" value="${esc(c.title)}" placeholder="Recruiter, hiring mgr…">
+            <input type="text" data-c="link" value="${esc(c.link)}" placeholder="Email or LinkedIn">
+            <button class="btn small ghost" data-rmc="${i}">✕</button>
+          </div>`).join('') || '<div class="empty" style="padding:4px;text-align:left">No contacts yet. Add the recruiter, hiring manager or referrer.</div>'}</div>
+      </div>
+
+      <div class="sec">
+        <h3>Activity</h3>
+        <div class="tl-add">
+          <select id="tlType">${ENTRY_TYPES.map(t=>`<option>${t}</option>`).join('')}</select>
+          <input type="date" id="tlDate" value="${today()}">
+          <input type="text" id="tlText" placeholder="What happened? (Enter to add)">
+          <button class="btn small" id="tlAdd">Add</button>
+        </div>
+        <div class="tl">${hist.map(h=>`
+          <div class="tl-item ${h.type==='stage'?'stage':''}">
+            ${h.type!=='stage'?`<button class="x" data-rmh="${h.i}" title="Remove">✕</button>`:''}
+            <div class="when">${fmtDate((h.date||h.at||'').slice(0,10))}${h.type!=='stage'?' · '+esc(h.type):''}</div>
+            <div>${esc(h.text)}</div>
+          </div>`).join('')}</div>
+      </div>
+
+      <div class="sec">
+        <h3>Notes</h3>
+        <textarea data-f="notes" rows="4" placeholder="Why this role, comp expectations, questions to ask, gaps to address…">${esc(j.notes)}</textarea>
+      </div>
+
+      <div class="sec">
+        <h3>Job description ${f.jd?`<span class="tag grey" style="text-transform:none;letter-spacing:0">${esc(j.folder)}/JD.md</span>`:''}</h3>
+        <div id="jdBox">${j.description ? `<div class="jd">${esc(j.description)}</div>` : (canFiles && f.jd ? '<div class="empty">Loading JD.md…</div>' : `<textarea data-f="description" rows="5" placeholder="Paste the job description">${esc(j.description)}</textarea>`)}</div>
+      </div>
+    </div>`;
+  $('#scrim').classList.add('open'); $('#drawer').classList.add('open');
+  bindDrawer(j);
+  if(!j.description && canFiles && f.jd){
+    fileFromFolder(j.folder, f.jd).then(file=>file.text()).then(t=>{ if(ui.openId===j.id) $('#jdBox').innerHTML = `<div class="jd">${esc(t)}</div>`; })
+      .catch(()=>{ $('#jdBox').innerHTML = '<div class="empty">Could not read JD.md</div>'; });
+  }
+}
+function closeDrawer(){
+  const j = state.jobs.find(x=>x.id===ui.openId);
+  if(j && j._new){ delete j._new; if(!j.company.trim() && !j.role.trim()) state.jobs = state.jobs.filter(x=>x!==j); save(); }
+  ui.openId = null;
+  $('#scrim').classList.remove('open'); $('#drawer').classList.remove('open');
+  renderAll();
+}
+function touch(j){ j.updatedAt = new Date().toISOString(); save(); renderBehindDrawer(); }
+function bindDrawer(j){
+  const D = $('#drawer');
+  $('#dClose').onclick = closeDrawer;
+  D.querySelectorAll('[data-f]').forEach(el=>{
+    const ev = el.type==='checkbox' || el.tagName==='SELECT' || el.type==='date' ? 'change' : 'input';
+    el.addEventListener(ev,()=>{
+      const k = el.dataset.f;
+      j[k] = el.type==='checkbox' ? el.checked : el.value;
+      if(k==='company'||k==='role'){ D.querySelector('.d-head .c').textContent = j.company||'New job'; D.querySelector('.d-head .r').textContent = j.role; }
+      if(k==='appliedDate' && j.appliedDate && STAGE_IDX[j.stage] < STAGE_IDX.applied){ moveStage(j,'applied'); touch(j); openDrawer(j.id); return; }
+      touch(j);
+    });
+  });
+  $('#dStage').onchange = e => { const s = e.target.value; if(s==='closed'){ askOutcome(j).then(o=>{ if(o){ j.outcome=o; moveStage(j,'closed','Closed — '+o); j.nextAction=''; j.nextActionDate=''; touch(j);} openDrawer(j.id); }); } else { moveStage(j,s); touch(j); openDrawer(j.id); } };
+  D.querySelectorAll('#dFit button').forEach(b=>b.onclick = e => { e.preventDefault(); const n=+b.dataset.n; j.fit = j.fit===n?0:n; D.querySelectorAll('#dFit button').forEach(x=>x.classList.toggle('on', +x.dataset.n<=j.fit)); touch(j); });
+  D.querySelectorAll('[data-due]').forEach(b=>b.onclick = e => { e.preventDefault(); const v=b.dataset.due; j.nextActionDate = v==='clear' ? '' : addDays(+v); D.querySelector('[data-f=nextActionDate]').value = j.nextActionDate; touch(j); });
+  $('#addContact').onclick = () => { j.contacts = j.contacts||[]; j.contacts.push({name:'',title:'',link:''}); touch(j); openDrawer(j.id); D.querySelector('.contact:last-child input')?.focus(); };
+  D.querySelectorAll('.contact').forEach(row=>{
+    const c = j.contacts[+row.dataset.i];
+    row.querySelectorAll('[data-c]').forEach(inp=>inp.oninput=()=>{ c[inp.dataset.c]=inp.value; touch(j); });
+  });
+  D.querySelectorAll('[data-rmc]').forEach(b=>b.onclick=()=>{ j.contacts.splice(+b.dataset.rmc,1); touch(j); openDrawer(j.id); });
+  const addEntry = () => {
+    const text = $('#tlText').value.trim(); if(!text) return;
+    j.history.push({at:new Date().toISOString(), date:$('#tlDate').value||today(), type:$('#tlType').value, text});
+    j.history.sort((a,b)=>((a.date||a.at).slice(0,10)).localeCompare((b.date||b.at).slice(0,10)));
+    touch(j); openDrawer(j.id);
+  };
+  $('#tlAdd').onclick = addEntry;
+  $('#tlText').onkeydown = e => { if(e.key==='Enter') addEntry(); };
+  D.querySelectorAll('[data-rmh]').forEach(b=>b.onclick=()=>{ j.history.splice(+b.dataset.rmh,1); touch(j); openDrawer(j.id); });
+  $('#dTailor') && ($('#dTailor').onclick = () => {
+    const cmd = `/tailor-resume Tailor my resume for the job saved in "${state.settings.rootPath}/${j.folder}". Read JD.md there and save every output for this same job folder.`;
+    navigator.clipboard.writeText(cmd).then(()=>toast('Copied — paste into Claude Code'));
+  });
+  $('#dPath') && ($('#dPath').onclick = () => navigator.clipboard.writeText(`${state.settings.rootPath}/${j.folder}`).then(()=>toast('Folder path copied')));
+  D.querySelectorAll('[data-open]').forEach(b=>b.onclick = async () => {
+    try{ const file = await fileFromFolder(j.folder, b.dataset.open); window.open(URL.createObjectURL(file), '_blank'); }
+    catch(e){ toast('Could not open file — try Sync folder'); }
+  });
+  $('#dDelete').onclick = () => {
+    if(!confirm(`Delete ${j.company||'this job'} from the tracker?` + (j.folder ? '\n\nThe job folder itself is not touched, and Sync will not re-add it.' : ''))) return;
+    if(j.folder){ state.settings.ignored = [...new Set([...(state.settings.ignored||[]), j.folder])]; }
+    state.jobs = state.jobs.filter(x=>x!==j); delete j._new; ui.openId=null; save(); closeDrawer();
+  };
+}
+
+/* ---------- modals ---------- */
+function modal(html){ $('#modalBox').innerHTML = html; $('#modal').classList.add('open'); }
+function closeModal(){ $('#modal').classList.remove('open'); }
+$('#modal').addEventListener('click', e => { if(e.target.id==='modal') { closeModal(); $('#modal')._resolve?.(null); } });
+function askOutcome(j){
+  return new Promise(res=>{
+    $('#modal')._resolve = res;
+    modal(`<h2>Close ${esc(j.company)}</h2><p>How did it end? This feeds your stats.</p>
+      <div class="opts">${OUTCOMES.map(o=>`<button class="btn" data-o="${esc(o)}">${esc(o)}</button>`).join('')}</div>
+      <p style="margin:12px 0 0;text-align:right"><button class="btn ghost" data-o="">Cancel</button></p>`);
+    $('#modalBox').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{ closeModal(); res(b.dataset.o||null); });
+  });
+}
+function openSettings(){
+  const s = state.settings;
+  modal(`<h2>Settings</h2><p>Used for nudges and the tailor command.</p>
+    <div class="grid2">
+      <label class="f"><span>Weekly application goal</span><input type="number" min="1" id="sGoal" value="${s.weeklyGoal}"></label>
+      <label class="f"><span>Follow up after (days)</span><input type="number" min="1" id="sFollow" value="${s.followUpDays}"></label>
+      <label class="f"><span>Flag Saved jobs after (days)</span><input type="number" min="1" id="sStale" value="${s.staleDays}"></label>
+      <label class="f full"><span>Job folder path (for the tailor command)</span><input type="text" id="sRoot" value="${esc(s.rootPath)}"></label>
+      ${(s.ignored||[]).length?`<label class="f full"><span>Hidden folders (${s.ignored.length})</span><button class="btn small" id="sUnhide">Un-hide all and re-import on next sync</button></label>`:''}
+    </div>
+    <p style="margin:14px 0 0;text-align:right"><button class="btn" id="sCancel">Cancel</button> <button class="btn primary" id="sSave">Save</button></p>`);
+  $('#sCancel').onclick = closeModal;
+  $('#sUnhide') && ($('#sUnhide').onclick = () => { s.ignored = []; save(); toast('Hidden folders cleared'); $('#sUnhide').disabled = true; });
+  $('#sSave').onclick = () => {
+    s.weeklyGoal = Math.max(1, +$('#sGoal').value||10); s.followUpDays = Math.max(1, +$('#sFollow').value||7);
+    s.staleDays = Math.max(1, +$('#sStale').value||5); s.rootPath = $('#sRoot').value.trim().replace(/\/$/,'');
+    save(); closeModal(); renderAll();
+  };
+}
+
+/* ---------- export / import ---------- */
+function download(name, text, type){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type})); a.download=name; a.click(); }
+function exportCSV(){
+  const cols = ['company','role','stage','outcome','priority','fit','referral','location','salary','appliedDate','nextAction','nextActionDate','url','folder','notes'];
+  const q = v => `"${String(v??'').replace(/"/g,'""')}"`;
+  const rows = state.jobs.map(j=>cols.map(c=>q(c==='stage'?STAGES[STAGE_IDX[j.stage]].name:j[c])).join(','));
+  download(`job-tracker-${today()}.csv`, [cols.join(','),...rows].join('\n'), 'text/csv');
+}
+
+/* ---------- global events ---------- */
+$('#q').addEventListener('input', e => { ui.q = e.target.value; ui.view==='board'?renderBoard():renderTable(); });
+$('#fPrio').addEventListener('change', e => { ui.prio = e.target.value; renderAll(); });
+$('#showClosed').addEventListener('change', e => { ui.showClosed = e.target.checked; ui.collapsedClosed = false; renderAll(); });
+$('#viewSeg').addEventListener('click', e => { const v=e.target.dataset.v; if(!v) return; ui.view=v; document.querySelectorAll('#viewSeg button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); renderAll(); });
+$('#addBtn').onclick = openNew;
+$('#syncBtn').onclick = async () => { await scanFolder(true); renderAll(); };
+$('#scrim').onclick = closeDrawer;
+$('#attention').addEventListener('click', e => { const a=e.target.closest('.att'); if(a) openDrawer(a.dataset.id); });
+$('#menuBtn').onclick = e => { e.stopPropagation(); $('#menuList').classList.toggle('open'); };
+document.addEventListener('click', () => $('#menuList').classList.remove('open'));
+$('#menuList').addEventListener('click', e => {
+  const act = e.target.dataset.act; if(!act) return;
+  if(act==='connect') connectFolder();
+  if(act==='settings') openSettings();
+  if(act==='csv') exportCSV();
+  if(act==='export') download(`job-tracker-backup-${today()}.json`, JSON.stringify(state,null,1), 'application/json');
+  if(act==='import') $('#importFile').click();
+});
+$('#importFile').addEventListener('change', async e => {
+  const file = e.target.files[0]; if(!file) return;
+  try{
+    const s = JSON.parse(await file.text());
+    if(!Array.isArray(s.jobs)) throw new Error('No jobs in file');
+    if(!confirm(`Replace the current board (${state.jobs.length} jobs) with this backup (${s.jobs.length} jobs)?`)) return;
+    s.settings = Object.assign({}, state.settings, s.settings); state = s; save(); renderAll(); toast('Backup imported');
+  }catch(err){ alert('Could not import: '+err.message); }
+  e.target.value = '';
+});
+document.addEventListener('keydown', e => {
+  const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+  if(e.key==='Escape'){ if($('#modal').classList.contains('open')){ closeModal(); $('#modal')._resolve?.(null); } else if(ui.openId) closeDrawer(); return; }
+  if(typing) return;
+  if(e.key==='n'||e.key==='N'){ e.preventDefault(); openNew(); }
+  if(e.key==='/'){ e.preventDefault(); $('#q').focus(); }
+});
+document.addEventListener('visibilitychange', async () => {
+  if(document.visibilityState==='visible' && folderState==='ok' && !ui.openId){ if(await adoptTrackerFile()) await scanFolder(false); renderAll(); }
+});
+
+/* ---------- boot ---------- */
+(async function boot(){
+  loadLocal();
+  renderAll();
+  await tryRestoreFolder();
+  renderAll();
+})();
+</script>
+</body>
+</html>
