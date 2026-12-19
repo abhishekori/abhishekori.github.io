@@ -5,7 +5,28 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const view = $('#view');
+  const LIB = { q: '', m: null, eq: 'All', view: null };
   const KEY = 'fit365_v1';
+
+  // ---------- installed app ----------
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const standalone = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+  const HIDE_INSTALL = 'fit365_hide_install';
+  let installEvt = null; // Android only; iPhone has no install prompt
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installEvt = e; if (!$('.install')) route(); });
+  function installCard() {
+    if (standalone() || !(isIOS || installEvt)) return '';
+    try { if (localStorage.getItem(HIDE_INSTALL)) return ''; } catch (e) { /* ignore */ }
+    const how = installEvt ? '<button class="btn pri" data-install style="margin-top:10px">Install</button>'
+      : `<div class="sm mu">Tap <b>Share</b>${/CriOS/.test(navigator.userAgent) ? ' in the address bar' : ''}, then <b>Add to Home Screen</b>. It opens full screen and works offline.${S.start ? ' The installed app starts empty, so export a backup in <a href="#/settings">Settings</a> first.' : ''}</div>`;
+    return `<div class="card install"><div class="grow"><h3>Install Fit365</h3>${how}</div><button class="iconbtn" data-hide-install aria-label="Dismiss">✕</button></div>`;
+  }
+  view.addEventListener('click', (e) => {
+    if (e.target.closest('[data-hide-install]')) { try { localStorage.setItem(HIDE_INSTALL, '1'); } catch (x) { /* ignore */ } e.target.closest('.install').remove(); }
+    else if (e.target.closest('[data-install]') && installEvt) { installEvt.prompt(); installEvt = null; e.target.closest('.install').remove(); }
+  });
+  // Ask the browser not to clear the logs when storage runs low.
+  const keepStorage = () => { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {}); };
 
   // ---------- dates ----------
   const pad = (n) => String(n).padStart(2, '0');
@@ -34,7 +55,7 @@
   const rawDayNum = () => diffDays(parseISO(S.start), new Date()) + 1;
   const todayN = () => Math.max(1, Math.min(365, rawDayNum()));
   const isTraining = (d) => !!d.session;
-  const unit = () => S.units;
+  const unit = () => S.units; // bodyweight only
 
   // ---------- log helpers ----------
   function ensureLog(n) {
@@ -44,7 +65,7 @@
   function setsFor(n, item) {
     const lg = S.logs[n];
     if (lg && lg.ex && lg.ex[item.id]) return lg.ex[item.id];
-    return Array.from({ length: item.sets }, () => ({ w: '', r: '', ok: false }));
+    return Array.from({ length: item.sets }, () => ({ r: '', ok: false }));
   }
   function ensureSets(n, item) {
     const lg = ensureLog(n);
@@ -52,37 +73,25 @@
     return lg.ex[item.id];
   }
   const num = (v) => { const x = parseFloat(String(v).replace(',', '.')); return isFinite(x) ? x : 0; };
-  const e1rm = (w, r) => (w > 0 && r > 0 ? (r === 1 ? w : w * (1 + Math.min(r, 12) / 30)) : 0);
   const fmtW = (w) => (Math.round(w * 10) / 10).toString();
+  // Exercises held for time. Everything else counts reps.
+  const TIMED = new Set(Object.keys(EX).filter((id) => EX[id].timed));
+  for (const p of P.PHASES) for (const k in p.sessions || {}) for (const x of p.sessions[k]) if (/\ds$/.test(x.reps)) TIMED.add(x.id);
 
   function lastPerf(id, beforeN) {
     const ns = Object.keys(S.logs).map(Number).filter((k) => k < beforeN).sort((a, b) => b - a);
     for (const k of ns) {
       const sets = S.logs[k].ex && S.logs[k].ex[id];
-      if (sets && sets.some((s) => num(s.w) || num(s.r))) return { n: k, sets };
+      if (sets && sets.some((s) => num(s.r))) return { n: k, sets };
     }
     return null;
   }
-  function bestSet(sets) {
-    let best = null;
-    for (const s of sets) {
-      const w = num(s.w), r = num(s.r);
-      if (!w && !r) continue;
-      const score = e1rm(w, r) || r;
-      if (!best || score > best.score) best = { w, r, score };
-    }
-    return best;
-  }
-  const setStr = (b) => (b ? (b.w ? `${fmtW(b.w)} ${unit()} × ${b.r || '?'}` : `${b.r} reps`) : '');
+  const setStr = (id, sets) => `${sets.map((s) => num(s.r)).filter(Boolean).join(', ')} ${TIMED.has(id) ? 'sec' : 'reps'}`;
   function history(id) {
     const out = [];
     for (const k of Object.keys(S.logs).map(Number).sort((a, b) => a - b)) {
-      const sets = S.logs[k].ex && S.logs[k].ex[id];
-      if (!sets) continue;
-      const done = sets.filter((s) => num(s.w) || num(s.r));
-      if (!done.length) continue;
-      const b = bestSet(done);
-      out.push({ n: k, sets: done, best: b, e1: Math.max(...done.map((s) => e1rm(num(s.w), num(s.r)))) });
+      const done = ((S.logs[k].ex && S.logs[k].ex[id]) || []).filter((s) => num(s.r));
+      if (done.length) out.push({ n: k, sets: done, total: done.reduce((t, s) => t + num(s.r), 0) });
     }
     return out;
   }
@@ -115,7 +124,8 @@
     T.total = sec; T.end = Date.now() + sec * 1000;
     $('#timerL').textContent = label || 'Rest';
     timerEl.classList.remove('hidden', 'done');
-    try { T.ctx = T.ctx || new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { /* */ }
+    // iOS only allows sound that was unlocked by a tap, and suspends it when the app is in the background.
+    try { T.ctx = T.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (T.ctx.state !== 'running') T.ctx.resume().catch(() => {}); } catch (e) { /* */ }
     if ('wakeLock' in navigator && !T.lock) navigator.wakeLock.request('screen').then((l) => { T.lock = l; l.addEventListener('release', () => (T.lock = null)); }).catch(() => {});
     clearInterval(T.iv); T.iv = setInterval(tickTimer, 250); tickTimer();
   }
@@ -156,6 +166,53 @@
     back: '<svg viewBox="0 0 24 24"><path d="M15 18l-6-6 6-6"/></svg>',
   };
 
+  // ---------- how-to: shared by the workout page (inline) and the exercise page ----------
+  const stageHtml = () => `<div class="stage">
+        <div class="views chips">${FIG.VIEWS.map(([n, y]) => `<button class="chip" data-y="${y}">${n}</button>`).join('')}<button class="chip" data-orbit>360° ⟳</button></div>
+        <div class="bigfig"></div>
+        <div class="ctr"><button class="iconbtn" data-play aria-label="Pause">${I.pause}</button>
+          <div class="seg spd"><button data-s="0.5">0.5×</button><button data-s="1" class="on">1×</button><button data-s="1.5">1.5×</button></div>
+          <span class="xs mu grow" style="text-align:right">Drag to rotate</span></div></div>
+      <div class="mleg"><span><i style="background:var(--mus1)"></i>Primary</span><span><i style="background:var(--mus2)"></i>Secondary</span></div>`;
+  const stepsHtml = (x) => `<div class="card"><h3>How to do it</h3><ol class="clean sm">${x.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
+        ${x.safety ? `<div class="safety">⚠️ ${esc(x.safety)}</div>` : ''}</div>
+      <div class="card"><h3>Key cues</h3><ul class="clean sm">${x.cues.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
+        <h3 style="margin-top:12px">Common mistakes</h3><ul class="clean sm">${x.mistakes.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>`;
+  const musclesHtml = (x) => `<div class="card"><h3>Muscles worked</h3>
+        <div class="maps" style="margin-top:8px"><div>${BODYMAP.svg('front', x, null)}</div><div>${BODYMAP.svg('back', x, null)}</div></div>
+        <div class="mtags">${x.primary.map((m) => `<span class="mtag p">${esc(MN[m])}</span>`).join('')}${x.secondary.map((m) => `<span class="mtag s">${esc(MN[m])}</span>`).join('')}</div></div>`;
+  const howtoHtml = (id, label) => `<details class="howto" data-howto="${id}"><summary>${esc(label || 'How to')}</summary><div class="howto-in"></div></details>`;
+
+  function bindStage(root, x) {
+    const stage = $('.stage', root), chips = $$('.views .chip', stage);
+    const ctl = FIG.mount($('.bigfig', stage), x, { interactive: true, yaw: LIB.view != null ? LIB.view : undefined });
+    const mark = (y) => chips.forEach((b) => b.classList.toggle('on', y === 'orbit' ? b.hasAttribute('data-orbit') : b.dataset.y != null && +b.dataset.y === y));
+    mark(FIG.VIEWS.some(([, y]) => y === ctl.yaw) ? ctl.yaw : null);
+    ctl.onview = () => mark(null);
+    $('.views', stage).onclick = (e) => {
+      const b = e.target.closest('.chip'); if (!b) return;
+      if (b.hasAttribute('data-orbit')) { const on = !ctl.orbit; ctl.setOrbit(on); mark(on ? 'orbit' : null); return; }
+      const y = +b.dataset.y; LIB.view = y; ctl.setView(y); mark(y);
+    };
+    $('[data-play]', stage).onclick = (e) => { const on = ctl.toggle(), b = e.currentTarget; b.innerHTML = on ? I.pause : I.play; b.setAttribute('aria-label', on ? 'Pause' : 'Play'); };
+    $('.spd', stage).onclick = (e) => { const b = e.target.closest('button'); if (!b) return; ctl.setSpeed(+b.dataset.s); $$('.spd button', stage).forEach((q) => q.classList.toggle('on', q === b)); };
+    return ctl;
+  }
+  // Built when opened and torn down when closed, so only the visible animation runs.
+  function syncHowto(el) {
+    const box = $('.howto-in', el), x = EX[el.dataset.howto];
+    if (el.open && !box.firstChild) {
+      const nested = el.parentElement.closest('.howto');
+      box.innerHTML = stageHtml() + stepsHtml(x) + musclesHtml(x)
+        + (!nested && x.alt && x.alt.length ? `<div class="card"><h3>Swap options</h3><p class="xs mu" style="margin:4px 0 8px">Use these if the equipment is taken or the movement does not suit you.</p>${x.alt.map((a) => howtoHtml(a, EX[a].name)).join('')}</div>` : '');
+      bindStage(box, x);
+    } else if (!el.open && box.firstChild) {
+      $$('.bigfig', box).forEach((f) => f.__fig && f.__fig.destroy());
+      box.innerHTML = '';
+    }
+  }
+  view.addEventListener('toggle', (e) => { if (e.target.matches && e.target.matches('.howto')) syncHowto(e.target); }, true);
+
   // =====================================================================
   // VIEWS
   // =====================================================================
@@ -170,15 +227,13 @@
         <div class="field"><label for="wStart">Program start date (Day 1 = Session A)</label>
           <input type="date" id="wStart" value="${iso(nextMon)}">
           <div class="xs mu" style="margin-top:6px">Tip: start on a Monday for a Mon / Wed / Fri lifting rhythm. You can change this later.</div></div>
-        <div class="field"><label>Weight units</label>
-          <div class="seg" id="wUnits"><button data-u="lb" class="on">lb</button><button data-u="kg">kg</button></div></div>
         <button class="btn pri block" style="margin-top:18px" id="wGo">Start my program</button>
         <button class="btn ghost block" style="margin-top:8px" id="wToday">Start today instead</button>
+        <label class="btn ghost block" style="margin-top:8px">Restore a backup<input type="file" accept="application/json,.json" class="hidden" data-import></label>
       </div>
+      ${installCard()}
       <div class="card sm mu">Check with a doctor before starting a new training program, especially if you have injuries or health conditions. Stop any exercise that causes sharp pain.</div>`;
-    let u = 'lb';
-    $('#wUnits').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; u = b.dataset.u; $$('#wUnits button').forEach((x) => x.classList.toggle('on', x === b)); };
-    const go = (d) => { S.start = d; S.units = u; save(true); location.hash = '#/today'; route(); };
+    const go = (d) => { S.start = d; save(true); keepStorage(); location.hash = '#/today'; route(); };
     $('#wGo').onclick = () => go($('#wStart').value || iso(new Date()));
     $('#wToday').onclick = () => go(iso(new Date()));
     mountFigs();
@@ -198,9 +253,10 @@
           <div class="sm mu">${esc(rel)} · ${fmtDate(date)} · Week ${d.week}</div></div>
         <a class="iconbtn" href="#/day/${Math.min(365, n + 1)}" aria-label="Next day">${I.right}</a>
       </div>`;
-    if (n !== tn && tn >= 1 && tn <= 365) h += `<a class="btn ghost block" style="margin:-4px 0 12px;min-height:36px" href="#/today">Jump to today (Day ${tn})</a>`;
+    if (n !== tn && tn >= 1 && tn <= 365) h += `<a class="btn ghost block" style="margin:-4px 0 12px" href="#/today">Jump to today (Day ${tn})</a>`;
     if (tn < 1 && n === 1) h += `<div class="note">Your program starts ${fmtDate(parseISO(S.start), { weekday: 'long', month: 'long', day: 'numeric' })}. Preview Day 1 below.</div>`;
 
+    if (n === tn) h += installCard();
     h += `<div class="card hero" style="--phase:${d.color}">
       <div class="row wrap" style="gap:6px"><span class="pill"><span class="dot" style="background:${d.color}"></span>${esc(d.phaseName)}</span>
       ${isTraining(d) ? `<span class="pill">Target RPE ${esc(d.rpe)}</span><span class="pill">~${d.minutes} min</span>` : ''}</div>
@@ -225,13 +281,14 @@
       h += recoveryLog(n, lg);
     } else if (d.type === 'cardio') {
       h += `<div class="card"><h3>Zone 2 · 25–35 min</h3><p class="sm mu" style="margin:6px 0 0">Bike, rower, elliptical or incline walk at a conversational pace. You should be able to speak in full sentences (roughly 60–70% of max heart rate). This builds your aerobic base, which speeds recovery between sets and sessions.</p>
-        <p class="sm" style="margin:10px 0 0">Optional: finish with 2 rounds of <a href="#/ex/dead_bug">Dead Bug</a> ×10/side and <a href="#/ex/plank">Plank</a> 30–45 s.</p></div>`;
+        <p class="sm" style="margin:10px 0 0">Optional: finish with 2 rounds of Dead Bug ×10/side and Plank 30–45 s.</p>
+        ${howtoHtml('dead_bug', 'How to: Dead Bug')}${howtoHtml('plank', 'How to: Plank')}</div>`;
       h += recoveryLog(n, lg);
     } else if (d.type === 'rest') {
       h += `<div class="card"><h3>Full rest</h3><p class="sm mu" style="margin:6px 0 0">Muscle is built while you recover. Today: sleep 7–9 hours, eat about 0.7–1 g of protein per lb of bodyweight (1.6–2.2 g/kg), drink water, and take a relaxed walk if you like.</p></div>`;
     } else if (d.type === 'review') {
       h += `<div class="card"><h3>🎉 You made it, one full year</h3><ul class="clean sm">
-        <li>Compare your Test Week numbers with Week 5 on the <a href="#/progress">Progress</a> tab.</li>
+        <li>Look back at your sets and reps on the <a href="#/progress">Progress</a> tab.</li>
         <li>Retake progress photos and measurements, and log your bodyweight.</li>
         <li>Export a backup in <a href="#/settings">Settings</a>.</li>
         <li>Year two: restart at the Hypertrophy block with your new weights, or move to a 4-day upper/lower split.</li></ul></div>`;
@@ -252,24 +309,21 @@
     const sets = setsFor(n, it);
     const okN = sets.filter((s) => s.ok).length;
     const last = lastPerf(it.id, n);
-    const lastB = last && bestSet(last.sets);
-    const lastW = lastB && lastB.w ? fmtW(lastB.w) : '';
-    const timed = ex.timed || /s$/.test(it.reps);
+    const timed = TIMED.has(it.id);
     const tgt = repTarget(it.reps);
-    const open = okN < sets.length && sets.some((s) => s.w || s.r);
-    let rows = `<div class="h">Set</div><div class="h">${timed ? (ex.eq === 'Bodyweight' ? 'Added ' + unit() : unit()) : unit()}</div><div class="h">${timed ? 'Seconds' : 'Reps'}</div><div class="h">Done</div>`;
+    const open = okN < sets.length && sets.some((s) => s.r || s.ok);
+    let rows = `<div class="h">Set</div><div class="h">${timed ? 'Seconds' : 'Reps'}</div><div class="h">Done</div>`;
     sets.forEach((s, j) => {
       rows += `<div class="no">${j + 1}</div>
-        <input inputmode="decimal" enterkeyhint="next" data-k="w" data-ex="${it.id}" data-i="${j}" value="${esc(s.w)}" placeholder="${esc(lastW || '–')}" aria-label="Set ${j + 1} weight">
-        <input inputmode="numeric" enterkeyhint="done" data-k="r" data-ex="${it.id}" data-i="${j}" value="${esc(s.r)}" placeholder="${esc(tgt)}" aria-label="Set ${j + 1} ${timed ? 'seconds' : 'reps'}">
-        <button class="chk ${s.ok ? 'on' : ''}" data-act="set" data-ex="${it.id}" data-i="${j}" aria-label="Mark set ${j + 1} done">${I.check}</button>`;
+        <input type="text" inputmode="numeric" enterkeyhint="done" data-k="r" data-ex="${it.id}" data-i="${j}" value="${esc(s.r)}" placeholder="${esc(tgt || '–')}" autocomplete="off" aria-label="Set ${j + 1} ${timed ? 'seconds' : 'reps'}">
+        <button class="chk ${s.ok ? 'on' : ''}" data-act="set" data-ex="${it.id}" data-i="${j}" aria-label="Mark set ${j + 1} done" aria-pressed="${!!s.ok}">${I.check}</button>`;
     });
     return `<div class="exc ${okN === sets.length ? 'complete' : ''} ${open ? 'open' : ''}" data-card="${it.id}">
-      <div class="exc-head" data-act="toggle">
+      <div class="exc-head" data-act="toggle" role="button" tabindex="0" aria-expanded="${open}">
         <div class="thumb" data-fig="${it.id}" data-thumb></div>
         <div class="grow"><div class="nm">${i + 1}. ${esc(ex.name)}${ex.main ? ' <span style="color:var(--ac)">★</span>' : ''}</div>
           <div class="rx">${it.sets} × ${esc(it.reps)} · rest ${fmtRest(it.rest)}</div>
-          ${lastB ? `<div class="last">Last: ${esc(setStr(lastB))}</div>` : ''}</div>
+          ${last ? `<div class="last">Last: ${esc(setStr(it.id, last.sets))}</div>` : ''}</div>
         <span class="badge ${okN === sets.length ? 'full' : ''}" data-badge>${okN}/${sets.length}</span>
       </div>
       <div class="exc-body">
@@ -278,8 +332,8 @@
         <div class="exc-actions">
           <button class="btn" data-act="addset" data-ex="${it.id}">+ Set</button>
           <button class="btn" data-act="delset" data-ex="${it.id}">− Set</button>
-          <a class="btn" href="#/ex/${it.id}?from=${n}">${I.info.replace('<svg', '<svg width="18" height="18" style="stroke:currentColor;fill:none;stroke-width:2"')} How to</a>
         </div>
+        ${howtoHtml(it.id)}
       </div></div>`;
   }
   const fmtRest = (s) => (s >= 60 ? `${Math.floor(s / 60)}:${pad(s % 60)}` : `${s}s`);
@@ -294,34 +348,39 @@
     card.classList.toggle('complete', okN === sets.length);
   }
 
+  function setOpen(card, on) {
+    card.classList.toggle('open', on);
+    $('.exc-head', card).setAttribute('aria-expanded', on);
+    if (!on) $$('.howto[open]', card).forEach((d) => { d.open = false; });
+  }
+
   function dayActions(n) {
+    view.onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.exc-head')) { e.preventDefault(); e.target.click(); } else if (e.key === 'Enter' && e.target.dataset.k) e.target.blur(); };
     view.onclick = (e) => {
       const a = e.target.closest('[data-act]'); if (!a) return;
       const d = P.getDay(n);
       const act = a.dataset.act;
-      if (act === 'toggle') { a.closest('.exc').classList.toggle('open'); return; }
+      if (act === 'toggle') { setOpen(a.closest('.exc'), !a.closest('.exc').classList.contains('open')); return; }
       const it = d.items.find((x) => x.id === a.dataset.ex);
       if (act === 'set') {
         const sets = ensureSets(n, it), j = +a.dataset.i, s = sets[j];
         s.ok = !s.ok;
         if (s.ok) {
           const card = a.closest('.exc');
-          const wIn = $(`input[data-k="w"][data-i="${j}"]`, card), rIn = $(`input[data-k="r"][data-i="${j}"]`, card);
-          if (!s.w && wIn.placeholder && wIn.placeholder !== '–') { s.w = wIn.placeholder; wIn.value = s.w; }
-          if (!s.r && rIn.placeholder) { s.r = rIn.placeholder; rIn.value = s.r; }
+          const rIn = $(`input[data-i="${j}"]`, card);
+          if (!s.r && rIn.placeholder !== '–') { s.r = rIn.placeholder; rIn.value = s.r; }
           const isLast = sets.every((x) => x.ok);
           const idx = d.items.indexOf(it);
           if (!isLast) startTimer(it.rest, `Rest · ${EX[it.id].name}`);
           else if (idx < d.items.length - 1) startTimer(Math.min(it.rest, 120), `Next: ${EX[d.items[idx + 1].id].name}`);
         }
-        a.classList.toggle('on', s.ok);
+        a.classList.toggle('on', s.ok); a.setAttribute('aria-pressed', s.ok);
         save(); refreshCardState(n, it.id);
         return;
       }
       if (act === 'addset') {
         const sets = ensureSets(n, it);
-        const prev = sets[sets.length - 1] || {};
-        sets.push({ w: prev.w || '', r: '', ok: false });
+        sets.push({ r: '', ok: false });
         save(); rerenderKeepScroll(n, it.id); return;
       }
       if (act === 'delset') {
@@ -353,10 +412,12 @@
   function rerenderKeepScroll(n, openId) {
     const y = window.scrollY;
     const openIds = $$('.exc.open').map((x) => x.dataset.card);
+    const howtos = $$('.exc > .exc-body > .howto[open]').map((x) => x.dataset.howto);
     if (openId && !openIds.includes(openId)) openIds.push(openId);
     FIG.cleanup();
     viewDay(n);
-    for (const id of openIds) { const c = $(`[data-card="${id}"]`); if (c) c.classList.add('open'); }
+    for (const id of openIds) { const c = $(`[data-card="${id}"]`); if (c) setOpen(c, true); }
+    for (const id of howtos) { const d = $(`[data-card="${id}"] .howto`); if (d) { d.open = true; syncHowto(d); } }
     window.scrollTo(0, y);
   }
 
@@ -409,7 +470,6 @@
   }
 
   // ---------------- LIBRARY ----------------
-  const LIB = { q: '', m: null, eq: 'All', view: null };
   function viewLibrary() {
     const eqs = ['All', 'Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight'];
     view.innerHTML = `
@@ -428,7 +488,7 @@
   function renderLibMaps() {
     $('#libMaps').innerHTML = `<div class="mapbox"><span class="xs mu">FRONT</span>${BODYMAP.svg('front', null, LIB.m)}</div><div class="mapbox"><span class="xs mu">BACK</span>${BODYMAP.svg('back', null, LIB.m)}</div>`;
     $('#libSel').innerHTML = LIB.m
-      ? `<span class="pill ac">${esc(MN[LIB.m])}</span><button class="btn ghost" style="min-height:32px;padding:4px 10px" data-clear>Clear ✕</button>`
+      ? `<span class="pill ac">${esc(MN[LIB.m])}</span><button class="btn ghost" style="padding:4px 12px" data-clear>Clear ✕</button>`
       : `<span class="sm mu">Tap a muscle to filter exercises</span>`;
   }
   function renderLibGrid() {
@@ -455,60 +515,37 @@
     const backHref = from ? `#/day/${from}` : '#/ex';
     let h = `<div class="row" style="margin-bottom:12px"><a class="iconbtn" href="${backHref}" aria-label="Back">${I.back}</a>
       <div class="grow"><h1 style="font-size:20px">${esc(x.name)}</h1><div class="sm mu">${esc(x.cat)} · ${esc(x.eq)} · ${esc(x.level)}</div></div></div>
-      <div class="stage">
-        <div class="views chips" id="figViews">${FIG.VIEWS.map(([n, y]) => `<button class="chip" data-y="${y}">${n}</button>`).join('')}<button class="chip" data-orbit>360° ⟳</button></div>
-        <div id="bigfig" class="bigfig"></div>
-        <div class="ctr"><button class="iconbtn" id="figPlay" aria-label="Pause">${I.pause}</button>
-          <div class="seg" id="figSpd"><button data-s="0.5">0.5×</button><button data-s="1" class="on">1×</button><button data-s="1.5">1.5×</button></div>
-          <span class="xs mu grow" style="text-align:right">Drag to rotate</span></div></div>
-      <div class="mleg"><span><i style="background:var(--mus1)"></i>Primary</span><span><i style="background:var(--mus2)"></i>Secondary</span></div>
-      <div class="card" style="margin-top:12px"><h3>Muscles worked</h3>
-        <div class="maps" style="margin-top:8px"><div>${BODYMAP.svg('front', x, null)}</div><div>${BODYMAP.svg('back', x, null)}</div></div>
-        <div class="mtags">${x.primary.map((m) => `<span class="mtag p">${esc(MN[m])}</span>`).join('')}${x.secondary.map((m) => `<span class="mtag s">${esc(MN[m])}</span>`).join('')}</div></div>
-      <div class="card"><h3>How to do it</h3><ol class="clean sm">${x.steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>
-        ${x.safety ? `<div class="safety">⚠️ ${esc(x.safety)}</div>` : ''}</div>
-      <div class="card"><h3>Key cues</h3><ul class="clean sm">${x.cues.map((s) => `<li>${esc(s)}</li>`).join('')}</ul>
-        <h3 style="margin-top:12px">Common mistakes</h3><ul class="clean sm">${x.mistakes.map((s) => `<li>${esc(s)}</li>`).join('')}</ul></div>`;
+      ${stageHtml()}
+      <div style="height:12px"></div>${musclesHtml(x)}${stepsHtml(x)}`;
     if (x.alt && x.alt.length) h += `<div class="card"><h3>Swap options</h3><p class="xs mu" style="margin:4px 0 8px">Use these if the equipment is taken or the movement does not suit you.</p><div class="chips wrap" style="flex-wrap:wrap">${x.alt.map((a) => `<a class="chip" href="#/ex/${a}">${esc(EX[a].name)}</a>`).join('')}</div></div>`;
     h += `<div class="card"><h3>Your history</h3>`;
     if (!hist.length) h += `<div class="empty">No sets logged yet. They will show up here after your first session.</div>`;
     else {
-      const pts = hist.filter((r) => r.e1 > 0).map((r) => ({ x: r.n, y: r.e1 }));
-      if (pts.length >= 2) h += `<div class="xs mu" style="margin:6px 0 2px">Estimated 1-rep max (${unit()})</div>${lineChart(pts)}`;
-      h += `<table class="hist"><tr><th>Day</th><th>Sets</th><th>Best</th></tr>${hist.slice(-10).reverse().map((r) => `<tr><td><a href="#/day/${r.n}">D${r.n}</a><div class="xs mu">${fmtDate(dateOf(r.n), { month: 'short', day: 'numeric' })}</div></td>
-        <td class="sm">${r.sets.map((s) => (num(s.w) ? `${fmtW(num(s.w))}×${s.r || '?'}` : `${s.r}`)).join(', ')}</td><td class="sm">${esc(setStr(r.best))}</td></tr>`).join('')}</table>`;
+      const what = TIMED.has(id) ? 'seconds' : 'reps';
+      if (hist.length >= 2) h += `<div class="xs mu" style="margin:6px 0 2px">Total ${what} per session</div>${lineChart(hist.map((r) => ({ x: r.n, y: r.total })))}`;
+      h += `<table class="hist"><tr><th>Day</th><th>Sets</th><th>Total ${what}</th></tr>${hist.slice(-10).reverse().map((r) => `<tr><td><a href="#/day/${r.n}">D${r.n}</a><div class="xs mu">${fmtDate(dateOf(r.n), { month: 'short', day: 'numeric' })}</div></td>
+        <td class="sm">${r.sets.map((s) => num(s.r)).join(', ')}</td><td class="sm">${r.total}</td></tr>`).join('')}</table>`;
     }
     h += `</div>`;
     view.innerHTML = h;
-    const ctl = FIG.mount($('#bigfig'), x, { interactive: true, yaw: LIB.view != null ? LIB.view : undefined });
-    const markView = (y) => $$('#figViews .chip').forEach((b) => b.classList.toggle('on', y === 'orbit' ? b.hasAttribute('data-orbit') : b.dataset.y != null && +b.dataset.y === y));
-    markView(FIG.VIEWS.some(([, y]) => y === ctl.yaw) ? ctl.yaw : null);
-    ctl.onview = () => markView(null);
-    $('#figViews').onclick = (e) => {
-      const b = e.target.closest('.chip'); if (!b) return;
-      if (b.hasAttribute('data-orbit')) { const on = !ctl.orbit; ctl.setOrbit(on); markView(on ? 'orbit' : null); return; }
-      const y = +b.dataset.y; LIB.view = y; ctl.setView(y); markView(y);
-    };
-    $('#figPlay').onclick = (e) => { const on = ctl.toggle(); e.currentTarget.innerHTML = on ? I.pause : I.play; };
-    $('#figSpd').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; ctl.setSpeed(+b.dataset.s); $$('#figSpd button').forEach((q) => q.classList.toggle('on', q === b)); };
+    bindStage(view, x);
   }
 
   // ---------------- PROGRESS ----------------
   function viewProgress() {
     const tn = todayN();
-    let trainingDone = 0, scheduled = 0, vol = 0;
+    let trainingDone = 0, scheduled = 0, reps = 0, setCount = 0;
     for (let n = 1; n <= Math.min(365, rawDayNum()); n++) { const d = P.getDay(n); if (d.session) scheduled++; }
     for (const k in S.logs) {
       const lg = S.logs[k], d = P.getDay(+k);
       if (lg.done && d.session) trainingDone++;
-      for (const id in lg.ex || {}) for (const s of lg.ex[id]) vol += num(s.w) * num(s.r);
+      for (const id in lg.ex || {}) for (const s of lg.ex[id]) { if (num(s.r) || s.ok) setCount++; if (!TIMED.has(id)) reps += num(s.r); }
     }
     const curWeek = Math.ceil(tn / 7);
     const weekDone = (w) => { let c = 0; for (let n = (w - 1) * 7 + 1; n <= Math.min(365, w * 7); n++) { const lg = S.logs[n]; if (lg && lg.done && P.getDay(n).session) c++; } return c; };
     let streak = 0;
     for (let w = curWeek; w >= 1; w--) { const c = weekDone(w); if (c >= 3) streak++; else if (w !== curWeek) break; }
     const adh = scheduled ? Math.round((trainingDone / scheduled) * 100) : 0;
-    const fmtVol = vol >= 1e6 ? (vol / 1e6).toFixed(2) + 'M' : vol >= 1e4 ? Math.round(vol / 1000) + 'k' : Math.round(vol);
 
     let h = `<h1 style="margin:2px 4px 12px">Progress</h1>
       <div class="tiles">
@@ -516,34 +553,33 @@
         <div class="tile"><div class="v">${adh}%</div><div class="k">Adherence (${trainingDone}/${scheduled} so far)</div></div>
         <div class="tile"><div class="v">${weekDone(curWeek)}/3</div><div class="k">Sessions this week</div></div>
         <div class="tile"><div class="v">${streak}</div><div class="k">Week streak (3/3)</div></div>
-        <div class="tile" style="grid-column:1/-1"><div class="row"><div class="grow"><div class="v">${fmtVol} <span class="sm mu">${unit()}</span></div><div class="k">Total volume lifted (weight × reps)</div></div>
-          <div style="text-align:right"><div class="v">${Math.round((tn / 365) * 100)}%</div><div class="k">of the year</div></div></div></div>
+        <div class="tile"><div class="v">${setCount.toLocaleString()}</div><div class="k">Sets logged</div></div>
+        <div class="tile"><div class="v">${reps.toLocaleString()}</div><div class="k">Reps logged</div></div>
+        <div class="tile" style="grid-column:1/-1"><div class="v">${Math.round((tn / 365) * 100)}%</div><div class="k">of the year</div></div>
       </div>`;
 
     const weeks = [];
     for (let w = Math.max(1, curWeek - 11); w <= curWeek; w++) weeks.push({ w, c: weekDone(w) });
     h += `<div class="card"><h3>Workouts per week</h3>${barChart(weeks, curWeek)}</div>`;
 
-    const lifts = Object.values(EX).filter((x) => x.main || history(x.id).length);
-    const withData = lifts.filter((x) => history(x.id).some((r) => r.e1 > 0));
-    const sel = S.progLift && withData.find((x) => x.id === S.progLift) ? S.progLift : (withData[0] && withData[0].id);
-    h += `<div class="card"><h3>Strength trend</h3>`;
-    if (!withData.length) h += `<div class="empty">Log weight and reps on any lift to see your estimated 1-rep max trend.</div>`;
+    const withData = Object.values(EX).filter((x) => history(x.id).length);
+    const sel = withData.find((x) => x.id === S.progLift) ? S.progLift : (withData[0] && withData[0].id);
+    h += `<div class="card"><h3>Reps trend</h3>`;
+    if (!withData.length) h += `<div class="empty">Log reps on any exercise to see your trend.</div>`;
     else {
-      h += `<select id="liftSel" style="margin:8px 0">${withData.map((x) => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
-      const hs = history(sel).filter((r) => r.e1 > 0);
-      const first = hs[0], lastR = hs[hs.length - 1];
-      h += `<div class="row sm" style="margin-bottom:4px"><span class="mu grow">Estimated 1RM</span><b>${fmtW(first.e1)} → ${fmtW(lastR.e1)} ${unit()}</b>
-        <span class="pill ${lastR.e1 >= first.e1 ? 'ac' : ''}">${lastR.e1 >= first.e1 ? '+' : ''}${fmtW(lastR.e1 - first.e1)}</span></div>`;
-      h += hs.length >= 2 ? lineChart(hs.map((r) => ({ x: r.n, y: r.e1 }))) : `<div class="empty">One more session to draw a trend.</div>`;
+      h += `<select id="liftSel" aria-label="Exercise" style="margin:8px 0">${withData.map((x) => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`;
+      const hs = history(sel), diff = hs[hs.length - 1].total - hs[0].total;
+      h += `<div class="row sm" style="margin-bottom:4px"><span class="mu grow">Total ${TIMED.has(sel) ? 'seconds' : 'reps'} per session</span><b>${hs[0].total} → ${hs[hs.length - 1].total}</b>
+        <span class="pill ${diff >= 0 ? 'ac' : ''}">${diff >= 0 ? '+' : ''}${diff}</span></div>`;
+      h += hs.length >= 2 ? lineChart(hs.map((r) => ({ x: r.n, y: r.total }))) : `<div class="empty">One more session to draw a trend.</div>`;
     }
     h += `</div>`;
 
     const bw = (S.bw || []).slice().sort((a, b) => a.d.localeCompare(b.d));
     h += `<div class="card"><h3>Bodyweight</h3>
-      <div class="row" style="margin:8px 0"><input type="number" inputmode="decimal" id="bwIn" placeholder="Weight (${unit()})" step="0.1"><button class="btn pri" id="bwAdd">Add</button></div>
+      <div class="row" style="margin:8px 0"><input type="number" inputmode="decimal" id="bwIn" placeholder="Bodyweight (${unit()})" aria-label="Bodyweight" step="0.1"><button class="btn pri" id="bwAdd">Add</button></div>
       ${bw.length >= 2 ? lineChart(bw.map((b) => ({ x: diffDays(parseISO(S.start), parseISO(b.d)) + 1, y: b.v }))) : ''}
-      ${bw.length ? `<table class="hist">${bw.slice(-5).reverse().map((b) => `<tr><td>${fmtDate(parseISO(b.d), { month: 'short', day: 'numeric', year: 'numeric' })}</td><td>${fmtW(b.v)} ${unit()}</td><td style="text-align:right"><button class="btn ghost" style="min-height:30px;padding:2px 10px" data-bwdel="${b.d}">✕</button></td></tr>`).join('')}</table>` : `<div class="empty">Weigh in once a week, same time of day.</div>`}
+      ${bw.length ? `<table class="hist">${bw.slice(-5).reverse().map((b) => `<tr><td>${fmtDate(parseISO(b.d), { month: 'short', day: 'numeric', year: 'numeric' })}</td><td>${fmtW(b.v)} ${unit()}</td><td style="text-align:right"><button class="btn ghost" style="padding:2px 14px" data-bwdel="${b.d}">✕</button></td></tr>`).join('')}</table>` : `<div class="empty">Weigh in once a week, same time of day.</div>`}
     </div>`;
     view.innerHTML = h;
     const ls = $('#liftSel'); if (ls) ls.onchange = (e) => { S.progLift = e.target.value; save(); viewProgress(); };
@@ -563,7 +599,7 @@
     const path = pts.map((p, i) => `${i ? 'L' : 'M'}${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join('');
     const area = `${path}L${X(pts[pts.length - 1].x).toFixed(1)},${H - B}L${X(pts[0].x).toFixed(1)},${H - B}Z`;
     let g = '';
-    for (let i = 0; i <= 3; i++) { const v = y0 + ((y1 - y0) * i) / 3; g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 6}" y="${Y(v) + 3}" text-anchor="end">${y1 - y0 < 12 ? v.toFixed(1) : Math.round(v)}</text>`; }
+    for (let i = 0; i <= 3; i++) { const v = y0 + ((y1 - y0) * i) / 3; g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L - 6}" y="${Y(v) + 3}" text-anchor="end">${y1 - y0 < 12 && !(y1 - y0 >= 4 && ys.every(Number.isInteger)) ? v.toFixed(1) : Math.round(v)}</text>`; }
     g += `<text x="${L}" y="${H - 6}">Day ${pts[0].x}</text><text x="${W - R}" y="${H - 6}" text-anchor="end">Day ${pts[pts.length - 1].x}</text>`;
     return `<svg class="chart" viewBox="0 0 ${W} ${H}">${g}<path class="ar" d="${area}"/><path class="ln" d="${path}"/>${pts.map((p) => `<circle class="pt" cx="${X(p.x)}" cy="${Y(p.y)}" r="3"/>`).join('')}</svg>`;
   }
@@ -580,20 +616,56 @@
     return `<svg class="chart" viewBox="0 0 ${W} ${H}" style="margin-top:8px">${s}</svg>`;
   }
 
+  // ---------------- BACKUP ----------------
+  function exportBackup() {
+    const name = `fit365-backup-${iso(new Date())}.json`;
+    const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
+    const download = () => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+    };
+    // Home-screen apps on iPhone can't download files, so use the share sheet (Save to Files) there.
+    let file = null;
+    try { file = new File([blob], name, { type: 'application/json' }); } catch (e) { /* old browser */ }
+    if (isIOS && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      navigator.share({ files: [file] }).catch((e) => { if (e.name !== 'AbortError') download(); });
+    } else download();
+  }
+  function importBackup(f) {
+    const rd = new FileReader();
+    rd.onload = () => {
+      let d;
+      try {
+        d = JSON.parse(rd.result);
+        if (!d || !d.logs || typeof d.logs !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(d.start)) throw new Error('bad');
+      } catch (err) { toast('That file is not a Fit365 backup'); return; }
+      if (S.start && !confirm('Replace all current data with this backup?')) return;
+      d.units = d.units === 'kg' ? 'kg' : 'lb';
+      d.bw = (Array.isArray(d.bw) ? d.bw : []).filter((b) => b && /^\d{4}-\d{2}-\d{2}$/.test(b.d) && isFinite(b.v));
+      S = { v: 1, ...d }; save(true); keepStorage(); toast('Backup restored'); route();
+    };
+    rd.readAsText(f);
+  }
+  view.addEventListener('change', (e) => {
+    if (!e.target.matches('[data-import]')) return;
+    const f = e.target.files[0]; e.target.value = ''; if (f) importBackup(f);
+  });
+
   // ---------------- SETTINGS ----------------
   function viewSettings() {
     view.innerHTML = `<h1 style="margin:2px 4px 12px">Settings</h1>
       <div class="card"><div class="field" style="margin:0"><label for="sStart">Program start date</label>
         <input type="date" id="sStart" value="${S.start}">
         <div class="xs mu" style="margin-top:6px">Logs are tied to program days (Day 1–365), so changing this shifts the calendar without losing anything.</div></div>
-        <div class="field"><label>Weight units</label><div class="seg" id="sUnits"><button data-u="lb" class="${S.units === 'lb' ? 'on' : ''}">lb</button><button data-u="kg" class="${S.units === 'kg' ? 'on' : ''}">kg</button></div>
-        <div class="xs mu" style="margin-top:6px">Switching converts all logged weights.</div></div></div>
+        <div class="field"><label>Bodyweight units</label><div class="seg" id="sUnits"><button data-u="lb" class="${S.units === 'lb' ? 'on' : ''}">lb</button><button data-u="kg" class="${S.units === 'kg' ? 'on' : ''}">kg</button></div>
+        <div class="xs mu" style="margin-top:6px">Switching converts your bodyweight entries.</div></div></div>
       <div class="card"><h3>Backup</h3><p class="sm mu" style="margin:6px 0 10px">Your logs live only in this browser on this device. Export a backup regularly, and before you clear browser data or switch phones.</p>
-        <div class="row"><button class="btn grow" id="sExport">Export backup</button><label class="btn grow" style="margin:0">Import backup<input type="file" id="sImport" accept="application/json,.json" class="hidden"></label></div></div>
-      <div class="card"><h3>Install on your phone</h3><ul class="clean sm">
-        <li><b>iPhone:</b> open in Safari → Share → <i>Add to Home Screen</i>.</li>
-        <li><b>Android:</b> open in Chrome → ⋮ menu → <i>Install app</i> / <i>Add to Home screen</i>.</li>
-        <li>Once installed, it opens full-screen and works offline.</li></ul></div>
+        <div class="row"><button class="btn grow" id="sExport">Export backup</button><label class="btn grow" style="margin:0">Import backup<input type="file" accept="application/json,.json" class="hidden" data-import></label></div></div>
+      <div class="card"><h3>Install on your phone</h3>${standalone() ? '<p class="sm mu" style="margin:6px 0 0">Installed. It works without a connection.</p>' : `<ul class="clean sm">
+        <li><b>iPhone, Chrome:</b> tap Share in the address bar → <i>Add to Home Screen</i>.</li>
+        <li><b>iPhone, Safari:</b> tap Share → <i>Add to Home Screen</i>.</li>
+        <li><b>Android, Chrome:</b> ⋮ menu → <i>Add to Home screen</i>.</li></ul>
+        <p class="sm mu" style="margin:10px 0 0">On iPhone the installed app keeps its own data. If you already have logs here, export a backup first, then choose <b>Restore a backup</b> the first time you open the app.</p>`}</div>
       <div class="card"><h3>Training essentials</h3><ul class="clean sm">
         <li><b>Protein:</b> 0.7–1 g per lb of bodyweight daily (1.6–2.2 g/kg).</li>
         <li><b>Calories:</b> a small surplus (+200–300 kcal) for muscle gain, or maintenance if you also want to lose fat.</li>
@@ -601,34 +673,18 @@
         <li><b>Missed a session?</b> Just do the next one. Never try to double up.</li>
         <li><b>Pain vs effort:</b> muscle burn is fine. Sharp or joint pain means stop, swap the exercise and get it checked.</li></ul></div>
       <div class="card"><button class="btn danger block" id="sReset">Reset all data</button></div>
-      <p class="xs mu" style="text-align:center">Fit365 · everything is stored on your device · v1.0</p>`;
+      <p class="xs mu" style="text-align:center">Fit365 · everything is stored on your device · v2.0</p>`;
     $('#sStart').onchange = (e) => { if (e.target.value) { S.start = e.target.value; save(true); toast('Start date updated'); updatePill(); } };
     $('#sUnits').onclick = (e) => {
       const b = e.target.closest('button'); if (!b || b.dataset.u === S.units) return;
       const f = b.dataset.u === 'kg' ? 0.45359237 : 1 / 0.45359237;
       const r = (v) => { const x = num(v); return x ? String(Math.round(x * f * 2) / 2) : v; };
-      for (const k in S.logs) for (const id in S.logs[k].ex || {}) S.logs[k].ex[id].forEach((s) => (s.w = r(s.w)));
+      // Weights logged in older versions are hidden but stay in the data, so keep them in the same unit.
+      for (const k in S.logs) for (const id in S.logs[k].ex || {}) S.logs[k].ex[id].forEach((s) => { if (s.w) s.w = r(s.w); });
       (S.bw || []).forEach((x) => (x.v = Math.round(x.v * f * 10) / 10));
       S.units = b.dataset.u; save(true); viewSettings(); toast(`Switched to ${S.units}`);
     };
-    $('#sExport').onclick = () => {
-      const blob = new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' });
-      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `fit365-backup-${iso(new Date())}.json`;
-      document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
-    };
-    $('#sImport').onchange = (e) => {
-      const f = e.target.files[0]; if (!f) return;
-      const rd = new FileReader();
-      rd.onload = () => {
-        try {
-          const d = JSON.parse(rd.result);
-          if (!d || typeof d.logs !== 'object' || !d.start) throw new Error('bad');
-          if (!confirm('Replace all current data with this backup?')) return;
-          S = { v: 1, units: 'lb', bw: [], ...d }; save(true); toast('Backup restored'); route();
-        } catch (err) { toast('That file is not a Fit365 backup'); }
-      };
-      rd.readAsText(f);
-    };
+    $('#sExport').onclick = exportBackup;
     $('#sReset').onclick = () => {
       if (!confirm('Delete ALL logs and settings on this device? Export a backup first if you want to keep them.')) return;
       if (!confirm('Are you absolutely sure? This cannot be undone.')) return;
@@ -645,9 +701,11 @@
     const r = rawDayNum();
     p.textContent = r < 1 ? `Starts in ${1 - r}d` : r > 365 ? 'Year complete' : `Day ${r} · Wk ${Math.ceil(r / 7)}`;
   }
+  let shownDate = '';
   function route() {
     FIG.cleanup();
-    view.onclick = null; view.oninput = null;
+    view.onclick = null; view.oninput = null; view.onkeydown = null;
+    shownDate = iso(new Date());
     updatePill();
     if (!S.start) { setNav(''); viewWelcome(); return; }
     const raw = location.hash.replace(/^#\/?/, '') || 'today';
@@ -669,10 +727,29 @@
   }
   function setNav(k) { $$('#nav a').forEach((a) => a.classList.toggle('on', a.dataset.r === k)); }
   window.addEventListener('hashchange', route);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) updatePill(); });
-  route();
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { if (saveT) save(true); return; }
+    // An installed app can stay open for days. Move to the new day when it comes back.
+    if (shownDate !== iso(new Date()) && /^(#\/?(today)?)?$/.test(location.hash)) route(); else updatePill();
+    checkUpdate();
+  });
 
+  // ---------- offline support and updates ----------
+  let checkUpdate = () => {};
+  route();
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    const hadVersion = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadVersion || $('.update')) return;
+      const b = document.createElement('div'); b.className = 'update'; b.setAttribute('role', 'status');
+      b.innerHTML = '<span class="grow">A new version is ready.</span><button class="btn pri">Update</button>';
+      b.lastChild.onclick = () => { if (saveT) save(true); location.reload(); };
+      document.body.appendChild(b);
+    });
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+      if (!reg) return;
+      let last = Date.now();
+      checkUpdate = () => { if (Date.now() - last > 3600e3) { last = Date.now(); reg.update().catch(() => {}); } };
+    }).catch(() => {});
   }
 })();

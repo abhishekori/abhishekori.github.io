@@ -66,7 +66,7 @@
     {
       key: 'test', name: 'Test Week', weeks: [52, 53], color: '#ffd60a',
       goal: 'See how far you have come. Work up to a solid 5-rep max on the main lifts, then celebrate and plan year two.',
-      progression: 'Warm up thoroughly. Add weight in small jumps until a set of 5 feels RPE 9 (about 1 rep left in the tank). Do not grind or chase a true max. Compare against your Week 5 numbers on the Progress tab.',
+      progression: 'Warm up thoroughly. Add weight in small jumps until a set of 5 feels RPE 9 (about 1 rep left in the tank). Do not grind or chase a true max.',
       rpe: ['9', '—'],
       sessions: {
         A: [X('back_squat', 1, '5RM', 240, 'Ramp up: bar ×10, 50% ×5, 70% ×3, 85% ×2, then 5RM attempts.'), X('bench_press', 1, '5RM', 240), X('lat_pulldown', 2, '10', 90), X('plank', 2, '45s', 60)],

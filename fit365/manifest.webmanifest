@@ -1,4 +1,7 @@
 {
+  "id": "/fit365/",
+  "description": "A 365-day full-body gym program with sets, reps, rest timer and animated how-tos.",
+  "lang": "en",
   "name": "Fit365 · Full-Body Year",
   "short_name": "Fit365",
   "start_url": "./index.html#/today",
@@ -10,6 +13,7 @@
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
     { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ]
 }
