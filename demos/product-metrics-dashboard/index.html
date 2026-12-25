@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data marketplace dashboard</title>
+<link rel="icon" href="/icons/product-metrics-dashboard.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: Cabin; src: url('/fonts/cabin-latin.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+/* Brand: change these. Keep text colors readable on their backgrounds. */
+:root {
+  --brand: #0b4a5a;      /* header background, with white text */
+  --signal: #f2b233;     /* label in the header, with dark text */
+  --mark: #0b5a6e;       /* chart line and funnel bars */
+  --bg: #f4f8f8;
+  --soft: #e0ebec;       /* rules and bar tracks */
+  --text: #10262d;
+  --muted: #47616a;
+  --good: #2b7a4b; --close: #b87a00; --behind: #b3402a;
+  --font: Cabin, 'Gill Sans', 'Segoe UI', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 1.0625rem/1.5 var(--font); overflow-wrap: break-word; }
+header, main { padding-inline: max(1.25rem, 5vw, calc((100vw - 78rem) / 2)); }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
+h2 { font-size: 1.625rem; }
+:focus-visible { outline: 3px solid var(--mark); outline-offset: 3px; }
+.muted { color: var(--muted); }
+
+header { padding-block: 1.25rem 2.5rem; background: var(--brand); color: #fff; }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1.25rem; }
+.top h1 { font-size: 1.25rem; }
+.sample { padding: .125rem .625rem; border-radius: 4px; background: var(--signal); color: #10262d; font-weight: 700; }
+.vision-title { margin-top: 2rem; font-size: 1.25rem; font-weight: 700; }
+.vision { max-width: 24em; margin-top: .25rem; font-size: clamp(1.75rem, 3.6vw, 2.75rem); font-weight: 700; line-height: 1.12; letter-spacing: -.015em; text-wrap: balance; }
+.goals { display: flex; flex-wrap: wrap; gap: .5rem 2.5rem; margin-top: 1.5rem; padding-left: 1.2rem; }
+
+section { padding-block: 2.5rem; border-bottom: 1px solid var(--soft); }
+section:last-child { border: 0; }
+section > h2 + p { max-width: 44rem; margin-top: .375rem; }
+
+.star { display: grid; gap: 2rem 3.5rem; margin-top: 1.25rem; }
+.star > * { min-width: 0; }
+.big { font-size: 4rem; font-weight: 700; line-height: 1; }
+#chart { position: relative; margin-top: 1.25rem; }
+#chart svg { display: block; width: 100%; touch-action: pan-y; }
+#chart text { fill: var(--muted); font: .875rem var(--font); }
+.tip { position: absolute; top: 0; padding: .375rem .625rem; border-radius: 4px; background: var(--text); color: #fff; font-size: .9375rem; line-height: 1.35; white-space: nowrap; pointer-events: none; }
+.star h3, .callout h3 { font-size: 1.25rem; }
+dl div { padding-block: .625rem; border-bottom: 1px solid var(--soft); }
+dt { font-weight: 700; }
+dd { color: var(--muted); }
+details { margin-top: .75rem; }
+summary { cursor: pointer; color: var(--mark); text-decoration: underline; text-underline-offset: .2em; }
+@media (min-width: 60rem) { .star { grid-template-columns: 3fr 2fr; } }
+
+.journey { display: grid; gap: 1.75rem 1.5rem; margin-top: 1.5rem; padding: 0; list-style: none; }
+.journey h3 { font-size: 1.25rem; }
+.journey li { padding-top: .75rem; border-top: 3px solid var(--mark); }
+.value { margin-top: .75rem; font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.status { display: flex; align-items: center; gap: .4rem; margin-top: .375rem; }
+.status svg { flex: none; width: 1rem; height: 1rem; }
+@media (min-width: 40rem) { .journey { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); } .journey li { display: grid; grid-template-rows: subgrid; grid-row: span 5; row-gap: 0; } }
+
+.funnel { margin-top: 1.5rem; padding: 0; list-style: none; }
+.funnel li { display: grid; grid-template-columns: 1fr auto; gap: .125rem 1rem; padding-block: .5rem; }
+.name { font-weight: 700; }
+.track { grid-column: 1 / -1; height: 1.25rem; background: var(--soft); border-radius: 0 4px 4px 0; }
+.bar { height: 100%; min-width: 2px; background: var(--mark); border-radius: 0 4px 4px 0; }
+.rate { grid-column: 1 / -1; color: var(--muted); }
+.lowest .rate { color: var(--text); font-weight: 700; }
+.count { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
+@media (min-width: 52rem) {
+  .funnel li { grid-template-columns: 13rem 1fr 4rem 17rem; align-items: center; }
+  .track, .rate { grid-column: auto; }
+  .track { order: 1; } .count { order: 2; } .rate { order: 3; }
+}
+.callout { max-width: 44rem; margin-top: 1.25rem; }
+.callout p { margin-top: .25rem; }
+
+.search { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 1.25rem; }
+input { width: 16rem; max-width: 100%; padding: .5rem .75rem; border: 1px solid var(--muted); border-radius: 4px; background: #fff; color: inherit; font: inherit; }
+.scroll { margin-top: 1rem; overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: .625rem 1.25rem .625rem 0; border-bottom: 1px solid var(--soft); text-align: left; vertical-align: bottom; }
+.num { text-align: right; }
+tbody th { font-weight: 700; }
+th button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-align: inherit; cursor: pointer; }
+th button:hover { text-decoration: underline; }
+tbody tr:hover { background: var(--soft); }
+details table { width: auto; }
+</style>
+</head>
+<body>
+<header>
+  <p style="margin-bottom:.75rem"><a href="/skills/product-metrics-dashboard/" style="color:#fff">Back to the skill</a></p>
+  <div class="top"><h1 id="product"></h1><span id="period"></span><span class="sample" id="sample" hidden>Sample data</span></div>
+  <p class="vision-title" id="vision-title"></p>
+  <p class="vision" id="vision"></p>
+  <ul class="goals" id="goals"></ul>
+</header>
+<main>
+  <noscript><p>This dashboard needs JavaScript to run.</p></noscript>
+  <section>
+    <h2>North star metric</h2>
+    <p id="star-why"></p>
+    <div class="star">
+      <div>
+        <h3 id="star-name"></h3>
+        <p class="big" id="star-value"></p>
+        <p id="star-change"></p>
+        <div id="chart"></div>
+        <details><summary>Show as a table</summary><table id="chart-table"></table></details>
+      </div>
+      <div><h3>How we measure it</h3><dl id="measure"></dl></div>
+    </div>
+  </section>
+  <section>
+    <h2>User journey</h2>
+    <p class="muted">What people ask themselves at each stage, and how well we answer.</p>
+    <ol class="journey" id="journey"></ol>
+  </section>
+  <section>
+    <h2>Funnel</h2>
+    <p class="muted" id="funnel-intro"></p>
+    <ol class="funnel" id="funnel"></ol>
+    <div class="callout" id="callout"></div>
+  </section>
+  <section>
+    <h2 id="grid-title"></h2>
+    <p class="muted" id="grid-note"></p>
+    <div class="search"><label for="filter">Filter rows</label><input id="filter" type="search"><span class="muted" id="shown" role="status"></span></div>
+    <div class="scroll" id="scroll" tabindex="0" role="region" aria-labelledby="grid-title"><table id="grid"></table></div>
+  </section>
+</main>
+<script type="application/json" id="data">{"product": "Data marketplace", "period": "November 2026", "previousPeriod": "October 2026", "sampleData": true, "vision": {"title": "2027 vision", "statement": "Anyone in the company can find data they trust and start using it within two days.", "goals": ["1,500 people a month use data they found here", "Access takes two days or less", "90% of data products are fully described"]}, "northStar": {"name": "People who used data they found here", "why": "Searches and page views show activity. This shows someone got what they came for.", "target": 1500, "targetDate": "December 2027", "funnelStep": "Used the data", "history": [["Dec 2025", 210], ["Jan 2026", 235], ["Feb 2026", 268], ["Mar 2026", 290], ["Apr 2026", 322], ["May 2026", 351], ["Jun 2026", 389], ["Jul 2026", 420], ["Aug 2026", 468], ["Sep 2026", 512], ["Oct 2026", 570], ["Nov 2026", 620]], "measure": [["What counts", "A person who searched, was given access and ran at least one query on that data"], ["Time window", "Calendar month, each person counted once"], ["Not counted", "Automated accounts, the marketplace team and people who already had access"], ["Source", "Marketplace events joined to data platform query logs"], ["Owner", "Marketplace product manager"]]}, "journey": [{"stage": "Find", "question": "Is there data for this?", "metric": "Searchers who open a data product", "value": 66, "target": 70, "format": "percent"}, {"stage": "Understand", "question": "Is it the right data, and can I trust it?", "metric": "Data products fully described", "value": 82, "target": 90, "format": "percent"}, {"stage": "Request", "question": "How do I get it?", "metric": "Started requests that are submitted", "value": 71, "target": 85, "format": "percent"}, {"stage": "Get access", "question": "When can I start?", "metric": "Median time to access", "value": 4, "target": 2, "format": "number", "unit": " days", "lowerIsBetter": true}, {"stage": "Use", "question": "Does it help me do my job?", "metric": "People who use the data again next month", "value": 58, "target": 55, "format": "percent"}], "funnel": {"unit": "people", "steps": [{"name": "Visited", "count": 4200, "previous": 4050}, {"name": "Searched", "count": 3150, "previous": 2997}, {"name": "Opened a data product", "count": 2080, "previous": 1918}, {"name": "Requested access", "count": 1040, "previous": 978}, {"name": "Given access", "count": 780, "previous": 704}, {"name": "Used the data", "count": 620, "previous": 570}], "note": "Next: test a shorter request form, and show sample rows before people ask for access."}, "grid": {"title": "Data products", "note": "The 10 most opened of 48 data products. One person can use several, so rows do not add up to the funnel.", "columns": [{"key": "name", "label": "Data product", "format": "text"}, {"key": "domain", "label": "Domain", "format": "text"}, {"key": "opened", "label": "Opened", "format": "number"}, {"key": "requested", "label": "Requested", "format": "number"}, {"key": "approved", "label": "Given access", "format": "number"}, {"key": "used", "label": "Used", "format": "number"}, {"key": "days", "label": "Median days to access", "format": "number"}, {"key": "quality", "label": "Quality checks passed", "format": "percent"}], "rows": [{"name": "Customer profile", "domain": "Customer", "opened": 412, "requested": 236, "approved": 151, "used": 118, "days": 6, "quality": 97}, {"name": "Daily sales", "domain": "Sales", "opened": 388, "requested": 221, "approved": 198, "used": 171, "days": 2, "quality": 99}, {"name": "Product list", "domain": "Product", "opened": 305, "requested": 142, "approved": 134, "used": 109, "days": 1, "quality": 98}, {"name": "Web visits", "domain": "Marketing", "opened": 287, "requested": 118, "approved": 96, "used": 74, "days": 3, "quality": 91}, {"name": "Supplier payments", "domain": "Finance", "opened": 241, "requested": 97, "approved": 58, "used": 44, "days": 7, "quality": 96}, {"name": "Campaign results", "domain": "Marketing", "opened": 226, "requested": 104, "approved": 88, "used": 63, "days": 3, "quality": 88}, {"name": "Stock levels", "domain": "Operations", "opened": 198, "requested": 91, "approved": 80, "used": 69, "days": 2, "quality": 95}, {"name": "Support tickets", "domain": "Customer", "opened": 184, "requested": 63, "approved": 41, "used": 27, "days": 5, "quality": 84}, {"name": "Delivery times", "domain": "Operations", "opened": 163, "requested": 72, "approved": 65, "used": 52, "days": 2, "quality": 93}, {"name": "Budget and forecast", "domain": "Finance", "opened": 149, "requested": 58, "approved": 31, "used": 22, "days": 8, "quality": 99}]}}</script>
+<script>
+const data = JSON.parse(document.getElementById('data').textContent);
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+};
+const svg = (tag, attrs, text) => {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+const num = (value) => value.toLocaleString('en-US', { maximumFractionDigits: 2 });
+const show = (value, { format, unit = '' }) =>
+  value === null || value === undefined ? 'No data' : format === 'text' ? value : format === 'percent' ? `${num(value)}%` : num(value) + unit;
+
+// Vision
+$('product').textContent = data.product;
+$('period').textContent = data.period;
+$('sample').hidden = !data.sampleData;
+$('vision-title').textContent = data.vision.title;
+$('vision').textContent = data.vision.statement;
+$('goals').append(...(data.vision.goals || []).map((goal) => el('li', { textContent: goal })));
+
+// North star
+const star = data.northStar;
+const points = star.history;
+const starText = (value) => show(value, star);
+const [lastLabel, last] = points.at(-1);
+const [beforeLabel, before] = points.at(-2);
+$('star-why').textContent = star.why || '';
+$('star-name').textContent = star.name;
+$('star-value').textContent = starText(last);
+const change = last - before;
+$('star-change').textContent = `${change === 0 ? 'No change' : `${change > 0 ? 'Up' : 'Down'} ${star.format === 'percent' ? `${num(Math.abs(change))} points` : starText(Math.abs(change))}`} from ${beforeLabel}. Target: ${starText(star.target)} by ${star.targetDate}.`;
+$('measure').append(...star.measure.map(([term, text]) => el('div', {}, el('dt', { textContent: term }), el('dd', { textContent: text }))));
+$('chart-table').append(
+  el('thead', {}, el('tr', {}, el('th', { scope: 'col', textContent: 'Period' }), el('th', { scope: 'col', className: 'num', textContent: star.name }))),
+  el('tbody', {}, ...points.map(([label, value]) => el('tr', {}, el('th', { scope: 'row', textContent: label }), el('td', { className: 'num', textContent: starText(value) })))));
+
+function niceStep(max) {
+  const rough = max / 4;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  return [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= rough);
+}
+function drawChart() {
+  const box = $('chart');
+  const width = box.clientWidth, height = 260, left = 48, right = 16, top = 28, bottom = 28;
+  const max = Math.max(star.target, ...points.map((p) => p[1])) || 1;
+  const step = niceStep(max);
+  const ceiling = Math.ceil(max / step) * step;
+  const x = (i) => left + (i * (width - left - right)) / (points.length - 1);
+  const y = (value) => height - bottom - (value / ceiling) * (height - top - bottom);
+  const chart = svg('svg', { viewBox: `0 0 ${width} ${height}`, height, role: 'img', tabindex: 0,
+    'aria-label': `${star.name}, ${points[0][0]} to ${lastLabel}: from ${starText(points[0][1])} to ${starText(last)}, against a target of ${starText(star.target)}. Use the arrow keys to read each period.` });
+  for (let tick = 0; tick <= ceiling + step / 2; tick += step) {
+    chart.append(svg('line', { x1: left, x2: width - right, y1: y(tick), y2: y(tick), stroke: 'var(--soft)' }),
+      svg('text', { x: left - 8, y: y(tick) + 5, 'text-anchor': 'end' }, num(tick)));
+  }
+  chart.append(svg('line', { x1: left, x2: width - right, y1: y(star.target), y2: y(star.target), stroke: 'var(--muted)', 'stroke-width': 2, 'stroke-dasharray': '6 5' }),
+    svg('text', { x: left + 4, y: y(star.target) - 8 }, `Target ${starText(star.target)}`),
+    svg('text', { x: left, y: height - 6 }, points[0][0]),
+    svg('text', { x: width - right, y: height - 6, 'text-anchor': 'end' }, lastLabel),
+    svg('polyline', { points: points.map((p, i) => `${x(i)},${y(p[1])}`).join(' '), fill: 'none', stroke: 'var(--mark)', 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+  const guide = svg('line', { y1: top, y2: height - bottom, stroke: 'var(--muted)', visibility: 'hidden' });
+  const dot = svg('circle', { r: 6, fill: 'var(--mark)', stroke: 'var(--bg)', 'stroke-width': 2 });
+  chart.append(guide, dot);
+  const tip = el('div', { className: 'tip', hidden: true });
+  tip.setAttribute('role', 'status');
+  let current = points.length - 1;
+  const place = (i) => { dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(points[i][1])); };
+  const point = (i) => {
+    current = Math.max(0, Math.min(points.length - 1, i));
+    place(current);
+    guide.setAttribute('x1', x(current)); guide.setAttribute('x2', x(current)); guide.setAttribute('visibility', 'visible');
+    tip.textContent = `${points[current][0]}: ${starText(points[current][1])}`;
+    tip.hidden = false;
+    tip.style.left = `${Math.max(0, Math.min(width - tip.offsetWidth, x(current) - tip.offsetWidth / 2))}px`;
+  };
+  const clear = () => { tip.hidden = true; guide.setAttribute('visibility', 'hidden'); current = points.length - 1; place(current); };
+  chart.addEventListener('pointermove', (event) => {
+    const at = event.clientX - chart.getBoundingClientRect().left;
+    point(Math.round(((at - left) / (width - left - right)) * (points.length - 1)));
+  });
+  chart.addEventListener('pointerleave', clear);
+  chart.addEventListener('blur', clear);
+  chart.addEventListener('keydown', (event) => {
+    const move = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+    if (!move) return;
+    event.preventDefault();
+    point(tip.hidden ? current : current + move);
+  });
+  place(current);
+  box.replaceChildren(chart, tip);
+}
+drawChart();
+let drawnWidth = $('chart').clientWidth;
+new ResizeObserver(() => {
+  if ($('chart').clientWidth === drawnWidth) return;
+  drawnWidth = $('chart').clientWidth;
+  requestAnimationFrame(drawChart);
+}).observe($('chart'));
+
+// Journey: "Close" means within 10% of the target
+const shapes = {
+  'Meets target': ['var(--good)', 'M8 0a8 8 0 100 16A8 8 0 008 0z'],
+  Close: ['var(--close)', 'M8 0l8 8-8 8-8-8z'],
+  Behind: ['var(--behind)', 'M0 1h16L8 15z'],
+};
+function status({ value, target, lowerIsBetter }) {
+  if (lowerIsBetter ? value <= target : value >= target) return 'Meets target';
+  return (lowerIsBetter ? value <= target * 1.1 : value >= target * 0.9) ? 'Close' : 'Behind';
+}
+$('journey').append(...data.journey.map((stage) => {
+  const state = status(stage);
+  const icon = svg('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' });
+  icon.append(svg('path', { d: shapes[state][1], fill: shapes[state][0] }));
+  return el('li', {},
+    el('h3', { textContent: stage.stage }),
+    el('p', { className: 'muted', textContent: stage.question }),
+    el('p', { className: 'value', textContent: show(stage.value, stage) }),
+    el('p', { textContent: stage.metric }),
+    el('p', { className: 'status' }, icon, `${{ 'Meets target': 'Meets', Close: 'Close to', Behind: 'Behind' }[state]} ${show(stage.target, stage)} target`));
+}));
+
+// Funnel
+const { steps, unit, note } = data.funnel;
+const rate = (i, key) => (steps[i - 1][key] ? Math.round((steps[i][key] / steps[i - 1][key]) * 100) : 0);
+const exact = (i) => (steps[i - 1].count ? steps[i].count / steps[i - 1].count : 1);
+let lowest = 1;
+for (let i = 2; i < steps.length; i++) if (exact(i) < exact(lowest)) lowest = i;
+const compared = typeof steps[0].previous === 'number';
+$('funnel-intro').textContent = `Number of ${unit} at each step in ${data.period}, and the share who came from the step before${compared ? `, compared with ${data.previousPeriod}` : ''}.`;
+$('funnel').append(...steps.map((step, i) => {
+  const bar = el('div', { className: 'bar' });
+  bar.style.width = `${(step.count / steps[0].count) * 100}%`;
+  return el('li', { className: i === lowest ? 'lowest' : '' },
+    el('span', { className: 'name', textContent: step.name }),
+    el('span', { className: 'count', textContent: num(step.count) }),
+    el('div', { className: 'track' }, bar),
+    el('span', { className: 'rate', textContent: i === 0 ? '' : `${rate(i, 'count')}% continued${compared ? `, was ${rate(i, 'previous')}%` : ''}` }));
+}));
+$('callout').append(
+  el('h3', { textContent: `Weakest step: ${steps[lowest].name}` }),
+  el('p', { textContent: `${rate(lowest, 'count')}% continue from “${steps[lowest - 1].name}”. ${num(steps[lowest - 1].count - steps[lowest].count)} ${unit} stopped here.` }));
+if (note) $('callout').append(el('p', { textContent: note }));
+
+// Details grid
+const { columns, rows } = data.grid;
+$('grid-title').textContent = data.grid.title;
+$('grid-note').textContent = data.grid.note || '';
+let sortKey = null, direction = 1;
+const heads = columns.map((column) => {
+  const arrow = el('span');
+  arrow.setAttribute('aria-hidden', 'true');
+  const button = el('button', { type: 'button' }, column.label, arrow);
+  button.addEventListener('click', () => {
+    // Numbers sort largest first on the first click, text sorts A to Z.
+    direction = sortKey === column.key ? -direction : column.format === 'text' ? 1 : -1;
+    sortKey = column.key;
+    drawGrid();
+  });
+  return { column, arrow, cell: el('th', { scope: 'col', className: column.format === 'text' ? '' : 'num' }, button) };
+});
+const body = el('tbody');
+$('grid').append(el('thead', {}, el('tr', {}, ...heads.map((head) => head.cell))), body);
+function drawGrid() {
+  const words = $('filter').value.trim().toLowerCase();
+  const visible = rows.filter((row) => columns.some((c) => String(show(row[c.key], c)).toLowerCase().includes(words)));
+  if (sortKey) visible.sort((a, b) => {
+    const p = a[sortKey] ?? null, q = b[sortKey] ?? null;
+    if (p === null || q === null) return (p === null) - (q === null); // unknown values go last
+    return direction * (typeof p === 'number' ? p - q : String(p).localeCompare(String(q)));
+  });
+  heads.forEach(({ column, arrow, cell }) => {
+    const active = column.key === sortKey;
+    arrow.textContent = active ? (direction === 1 ? ' ↑' : ' ↓') : '';
+    if (active) cell.setAttribute('aria-sort', direction === 1 ? 'ascending' : 'descending'); else cell.removeAttribute('aria-sort');
+  });
+  body.replaceChildren(...visible.map((row) => el('tr', {}, ...columns.map((column, i) => {
+    const cell = el(i === 0 ? 'th' : 'td', { className: column.format === 'text' ? '' : 'num', textContent: show(row[column.key], column) });
+    if (i === 0) cell.scope = 'row';
+    return cell;
+  }))));
+  $('shown').textContent = visible.length ? `Showing ${visible.length} of ${rows.length}` : 'No rows match. Try another word.';
+}
+$('filter').addEventListener('input', drawGrid);
+drawGrid();
+</script>
+</body>
+</html>
