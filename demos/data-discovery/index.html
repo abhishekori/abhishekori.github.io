@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data Discovery, a simulated mockup</title>
+<meta name="description" content="Describe a business problem and find the data that could help solve it. A simulated mockup with made-up data.">
+<link rel="icon" href="../../icons/data-discovery.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: Cabin; src: url('../../fonts/cabin-latin.woff2') format('woff2'); font-weight: 400 700; font-display: swap; }
+:root { --petrol: #0b4a5a; --marigold: #f2b233; --aqua: #a9dbe0; --bg: #f4f8f8; --soft: #e0ebec; --rule: #c9dadd; --text: #10262d; --muted: #47616a; --link: #0b5a6e; --pale: #fbe3b0; --pad: clamp(1rem, 3vw, 2.5rem); }
+*, ::before, ::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--soft); color: var(--text); font: 1.0625rem/1.5 Cabin, 'Gill Sans', 'Segoe UI', sans-serif; overflow-wrap: anywhere; }
+button, textarea, input { font: inherit; color: inherit; }
+button, summary { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+h1, h2, h3, p, ol, ul, dl { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+h1, h2, h3 { line-height: 1.2; text-wrap: balance; }
+h2 { display: flex; align-items: center; gap: .5rem; font-size: 1.375rem; }
+svg { display: block; width: 1.25rem; height: 1.25rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.with { display: inline-flex; align-items: center; gap: .4rem; }
+.muted { color: var(--muted); }
+
+/* Outside the mockup: always-visible label */
+.outside { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; padding: .625rem clamp(.75rem, 3vw, 2rem); background: var(--marigold); font-size: 1rem; }
+.outside strong { font-size: 1.0625rem; }
+.outside a { color: inherit; text-underline-offset: .2em; }
+.outside label { margin-left: auto; padding: .25rem 0; cursor: pointer; }
+.outside input { width: 1.125rem; height: 1.125rem; margin: 0; accent-color: var(--petrol); }
+.frame { max-width: 78rem; margin: 1.25rem auto 2rem; border: 4px dashed #b87c08; background: var(--bg); }
+.frame-end { padding: .5rem; background: var(--pale); text-align: center; font-size: 1rem; }
+@media (max-width: 80rem) { .frame { margin-inline: .5rem; } }
+
+/* Why-it-is-here notes */
+.i { display: inline-grid; place-items: center; width: 1.5rem; height: 1.5rem; padding: 0; border: 2px solid currentColor; border-radius: 50%; background: #fff; color: var(--link); font: 700 .9375rem/1 Georgia, serif; flex: none; }
+.i:hover, .i:focus-visible { background: var(--marigold); color: var(--text); }
+.no-notes .i { display: none; }
+#tip { position: fixed; inset: auto; width: min(19rem, calc(100vw - 1.5rem)); margin: 0; padding: .875rem 1rem; border: 2px solid var(--marigold); border-radius: 6px; background: var(--text); color: #fff; font-size: 1rem; pointer-events: none; }
+#tip b { display: inline-block; margin-bottom: .375rem; padding: .0625rem .5rem; border-radius: 4px; background: #fff; color: var(--text); }
+#tip b.p0 { background: var(--marigold); }
+#tip b.p1 { background: var(--aqua); }
+
+/* Ask */
+.ask-area { padding: 1.25rem var(--pad) 2rem; background: var(--petrol); color: #fff; }
+.ask-area :focus-visible { outline-color: var(--marigold); }
+.brand { color: #fff; font-weight: 700; text-decoration: none; padding: .25rem 0; }
+h1 { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-top: 1.5rem; font-size: clamp(1.875rem, 4vw, 3rem); letter-spacing: -.02em; }
+.ask { display: grid; grid-template-columns: 1fr auto; margin-top: 1.25rem; border-radius: 6px; background: #fff; }
+.ask:focus-within { outline: 3px solid var(--marigold); outline-offset: 2px; }
+.ask textarea { width: 100%; height: 4.75rem; padding: .75rem 1rem; border: 0; outline: 0; background: none; color: var(--text); resize: none; }
+.ask textarea::placeholder { color: var(--muted); }
+.primary { align-self: center; margin: .5rem; padding: .75rem 1.125rem; border: 0; border-radius: 4px; background: var(--marigold); color: var(--text); font-weight: 700; }
+.primary:hover { background: #ffc857; }
+.prefill { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: 1rem; }
+.prefill button:not(.i) { padding: .4rem .75rem; border: 1px solid var(--aqua); border-radius: 4px; background: none; }
+.prefill button:not(.i):hover { background: #14596b; }
+.prefill button[aria-pressed=true]:not(.i) { background: #fff; color: var(--petrol); }
+.searched :is(h1, .browse) { display: none; }
+.searched .ask { margin-top: .75rem; }
+
+.inside { padding: 1.75rem var(--pad) 2.5rem; }
+/* Browse */
+.browse-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .25rem 1.5rem; }
+.topics { display: grid; grid-template-columns: repeat(auto-fill, minmax(15.5rem, 1fr)); gap: 1.75rem 2rem; margin-top: 1.25rem; }
+.topic h3 { display: flex; align-items: center; gap: .625rem; padding-bottom: .625rem; border-bottom: 3px solid var(--petrol); font-size: 1.125rem; }
+.topic h3 span:last-child { margin-left: auto; color: var(--muted); font-weight: 400; }
+.badge { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 6px; background: var(--aqua); color: var(--petrol); flex: none; }
+.topic li button { display: flex; justify-content: space-between; align-items: center; gap: .5rem; width: 100%; padding: .5rem 0; border: 0; border-bottom: 1px solid var(--rule); background: none; text-align: left; }
+.topic li button:hover { color: var(--link); text-decoration: underline; text-underline-offset: .2em; }
+.more { padding: .5rem 0; border: 0; background: none; color: var(--link); font-weight: 600; }
+
+/* Steps */
+.flow { display: grid; grid-template-columns: repeat(5, 1fr); }
+.flow li { position: relative; display: grid; justify-items: center; align-content: start; gap: .25rem; text-align: center; line-height: 1.2; color: var(--muted); }
+.flow li + li::before { content: ''; position: absolute; top: 1.375rem; right: calc(50% + 1.5rem); width: calc(100% - 3rem); height: 4px; background: var(--rule); }
+.flow .dot { display: grid; place-items: center; width: 3rem; height: 3rem; border: 3px solid var(--rule); border-radius: 50%; background: #fff; }
+.flow .on { color: var(--text); }
+.flow .on .dot { border-color: var(--petrol); background: var(--petrol); color: #fff; }
+.flow .on + .on::before { background: var(--petrol); }
+.flow .now .dot { border-color: var(--marigold); color: var(--text); }
+.flow b { font-size: 1.125rem; }
+.cloud { display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; max-width: 52rem; min-height: 18rem; margin: 2rem auto 0; align-content: start; }
+.chip { display: inline-flex; align-items: center; gap: .35rem; padding: .2rem .6rem; border: 1px solid var(--petrol); border-radius: 4px; background: #fff; color: var(--petrol); font-size: 1rem; }
+.chip.key { background: var(--petrol); color: #fff; }
+.edit { margin-top: 1.25rem; border-block: 1px solid var(--rule); }
+.edit > div:first-child { display: flex; align-items: center; justify-content: center; gap: .5rem; padding: .5rem; }
+.toggle { padding: .25rem; border: 0; background: none; color: var(--link); font-weight: 600; }
+.needs { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.25rem 2rem; padding: .75rem 0 1.25rem; }
+.needs h3 { display: flex; align-items: center; gap: .5rem; font-size: 1.0625rem; }
+.terms { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .5rem; }
+.terms .chip[aria-pressed=false] { border-style: dashed; border-color: var(--muted); background: none; color: var(--muted); text-decoration: line-through; }
+.add { display: flex; gap: .5rem; margin-top: .5rem; }
+.add input { flex: 1; min-width: 0; padding: .375rem .75rem; border: 1px solid var(--muted); border-radius: 4px; background: #fff; }
+.quiet { display: inline-flex; align-items: center; gap: .4rem; padding: .4rem .875rem; border: 2px solid var(--petrol); border-radius: 4px; background: none; color: var(--petrol); font-weight: 700; }
+.quiet:hover { background: var(--soft); }
+.quiet:disabled { border-color: transparent; background: var(--soft); color: var(--text); cursor: default; }
+
+/* Summary */
+.summary { margin-top: 1.5rem; padding: clamp(1rem, 2.5vw, 1.5rem); background: var(--soft); border-radius: 6px; }
+.summary > p { margin-top: .5rem; font-size: 1.1875rem; }
+.summary > p { max-width: 46rem; }
+.summary h3 { margin-top: 1.25rem; font-size: 1.0625rem; }
+.plan { margin-top: .625rem; border-radius: 6px; background: #fff; }
+.plan li { display: grid; grid-template-columns: auto minmax(0, 1fr) 15rem; align-items: center; gap: .25rem 1rem; padding: .75rem 1rem; line-height: 1.35; }
+.plan li + li { border-top: 1px solid var(--rule); }
+.plan p { color: var(--muted); }
+.plan .gap .badge { background: var(--pale); color: var(--text); }
+.use { display: flex; justify-content: space-between; gap: .5rem; padding: .5rem .75rem; border: 1px solid var(--petrol); border-radius: 4px; background: none; color: var(--link); text-align: left; font-weight: 600; }
+.use b { white-space: nowrap; }
+.plan p b { color: var(--text); }
+.use:hover { background: var(--soft); }
+.points { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; margin-top: .5rem; }
+
+/* Results */
+.tabs { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.5rem; margin-top: 1.75rem; border-bottom: 1px solid var(--rule); }
+.tabs button:not(.i) { padding: .5rem 0; border: 0; border-bottom: 4px solid transparent; background: none; color: var(--muted); }
+.tabs button[aria-pressed=true]:not(.i) { border-color: var(--marigold); color: var(--text); font-weight: 700; }
+.card { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 0 1rem; margin-top: 1rem; padding: 1.125rem; border: 1px solid var(--rule); border-radius: 6px; background: #fff; }
+.card:focus { outline: 3px solid var(--marigold); }
+.card h3 { font-size: 1.1875rem; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: .375rem 1.25rem; margin-top: .75rem; }
+.row.tight { gap: .375rem; }
+mark, .hit { background: var(--pale); color: inherit; }
+mark { padding: .0625rem .4rem; border-radius: 3px; }
+.path { align-items: center; }
+.path .chip { font-size: .9375rem; overflow-wrap: anywhere; }
+.path > svg { width: 1rem; color: var(--muted); }
+.wide { grid-column: 2 / -1; }
+.schema { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: .75rem; margin-top: .75rem; }
+.schema > div { border: 1px solid var(--rule); border-radius: 4px; }
+.schema h4 { display: flex; gap: .4rem; align-items: center; margin: 0; padding: .4rem .625rem; background: var(--soft); font-size: 1rem; }
+.schema li { display: flex; justify-content: space-between; gap: .5rem; padding: .25rem .625rem; font-size: 1rem; }
+.ring { position: relative; display: grid; place-items: center; width: 3.25rem; height: 3.25rem; font-weight: 700; font-size: 1rem; }
+.ring svg { position: absolute; inset: 0; width: 100%; height: 100%; stroke-width: 4; transform: rotate(-90deg); stroke-linecap: butt; }
+.ring.small { width: 2.25rem; height: 2.25rem; font-size: .8125rem; flex: none; }
+.quality { display: grid; justify-items: center; align-content: start; gap: .125rem; font-size: .9375rem; color: var(--muted); }
+.quality .ring { color: var(--text); }
+.scroll { overflow-x: auto; margin-top: .5rem; }
+table { width: 100%; border-collapse: collapse; overflow-wrap: normal; }
+th, td { padding: .625rem 1rem .625rem 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: middle; }
+th { color: var(--muted); font-weight: 600; }
+td .with { font-weight: 600; }
+.empty { display: grid; gap: .75rem; justify-items: start; padding: 1rem 0; }
+.empty > svg { width: 3rem; height: 3rem; color: var(--muted); }
+dialog { width: min(46rem, calc(100vw - 1.5rem)); max-height: 85vh; padding: 1rem; border: 4px dashed #b87c08; background: var(--bg); color: var(--text); }
+dialog::backdrop { background: rgb(16 38 45 / .6); }
+dialog .bar { display: flex; justify-content: space-between; align-items: center; }
+.sr { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+@media (max-width: 40rem) {
+  .flow { font-size: .8125rem; }
+  .flow .dot { width: 2.5rem; height: 2.5rem; }
+  .flow li + li::before { top: 1.125rem; right: calc(50% + 1.25rem); width: calc(100% - 2.5rem); }
+  .ask { grid-template-columns: 1fr; }
+  .ask .primary { justify-self: start; margin-top: 0; }
+  .plan li { grid-template-columns: auto minmax(0, 1fr); }
+  .plan li > :last-child { grid-column: 2; }
+  .card > .badge { display: none; }
+  .card { grid-template-columns: minmax(0, 1fr) auto; }
+  .wide { grid-column: 1 / -1; }
+}
+</style>
+</head>
+<body>
+<aside class="outside" aria-label="About this mockup">
+  <strong>Simulated mockup</strong>
+  <span>Made-up data, no live AI</span>
+  <a href="/prototypes/data-discovery/">About this prototype</a>
+  <label class="with"><input type="checkbox" id="notes" checked> Show design notes (i)</label>
+</aside>
+<div class="frame">
+  <div class="ask-area">
+    <a class="brand with" href="./index.html"><span data-icon="search"></span>Data Discovery</a>
+    <h1>What problem are you solving? <span data-note="ask"></span></h1>
+    <form class="ask" id="ask">
+      <textarea id="q" aria-label="Your business problem" required placeholder="Describe it in your own words"></textarea>
+      <button class="primary with"><span data-icon="search"></span>Find data</button>
+    </form>
+    <div class="prefill" id="prefill"><span>Try:</span></div>
+  </div>
+  <main class="inside">
+    <p id="status" role="status" class="sr"></p>
+    <section class="browse" id="browse" aria-label="Browse by topic">
+      <div class="browse-head"><h2>Browse by topic <span data-note="browse"></span></h2><span class="with muted"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16" stroke="#0b4a5a" stroke-width="6"/></svg>Quality score, amber if below 90</span></div>
+      <div class="topics" id="topics"></div>
+    </section>
+    <div id="search" hidden></div>
+  </main>
+  <p class="frame-end">End of simulated mockup</p>
+</div>
+<dialog id="detail" aria-label="Data product"></dialog>
+<div id="tip" popover="manual" role="tooltip"></div>
+<noscript><p style="padding:1.25rem">This prototype needs JavaScript to run.</p></noscript>
+
+<script>
+// ---------- Sample catalog (made up) ----------
+// name, domain, owner, description, tags, 'database | table: columns; table: columns', refresh, quality score, access
+const PRODUCTS = [
+  ['Client Master Record', 'Customer', 'Customer Data Office', 'One row per account holder, with age band, region, tenure and segment.', 'party, client, demographics', 'crm_db | customers: customer_id, age_band, region, tenure_months, segment', 'Daily', 98, 'Approval needed'],
+  ['Relationship Exit Log', 'Customer', 'Retention Analytics', 'Every closed account, with the closing date, stated reason and channel.', 'account closure, attrition, closed accounts', 'crm_db | closed_accounts: customer_id, account_id, close_date; close_reasons: account_id, close_reason, close_channel', 'Daily', 94, 'Open to all analysts'],
+  ['Product Holdings Snapshot', 'Customer', 'Customer Data Office', 'Which products each household has with us at month end.', 'product holdings, products held, wallet share', 'crm_db | product_holdings: customer_id, product_code, open_date, active_flag', 'Monthly', 96, 'Open to all analysts'],
+  ['Household Affluence Estimates', 'Customer', 'Segmentation Team', 'Modelled earnings and wealth band for each household.', 'estimated income, wealth band', 'crm_db | affluence_scores: customer_id, income_estimate, wealth_band, confidence', 'Quarterly', 83, 'Approval needed'],
+  ['Card Purchase Ledger', 'Cards', 'Cards Data Team', 'Settled debit and credit card spend, with amount, time and merchant.', 'card spend, purchases, point of sale', 'cards_db | card_purchases: transaction_id, customer_id, card_id, amount, merchant_id, purchase_time', 'Hourly', 97, 'Approval needed'],
+  ['Card Authorisation Stream', 'Cards', 'Cards Data Team', 'Live approve and decline decisions for each card attempt.', 'authorisations, declines, real time', 'cards_db | auth_requests: transaction_id, card_id, amount, terminal_country, auth_time; auth_decisions: transaction_id, decision', 'Streaming', 95, 'Restricted'],
+  ['Card Limit and Usage History', 'Cards', 'Cards Data Team', 'Credit limit, revolving balance and share of limit used, by month.', 'credit utilisation, revolving balance, credit limit', 'cards_db | card_limits: customer_id, card_id, credit_limit; monthly_usage: card_id, balance, utilisation_pct', 'Monthly', 96, 'Open to all analysts'],
+  ['Merchant Directory', 'Cards', 'Cards Data Team', 'Reference list of retailers, with category, location and risk tier.', 'merchant category, retailer, acceptor', 'cards_db | merchants: merchant_id, merchant_name, country, risk_tier; merchant_categories: merchant_id, category_code', 'Weekly', 91, 'Open to all analysts'],
+  ['Mobile App Clickstream', 'Digital', 'Digital Analytics', 'Sessions, screens viewed and features used in the mobile app and website.', 'app sessions, logins, digital engagement', 'digital_db | app_sessions: customer_id, session_id, device_id; screen_events: session_id, screen, event_time', 'Hourly', 89, 'Open to all analysts'],
+  ['Device Trust Signals', 'Digital', 'Security Analytics', 'Fingerprint, location mismatch and trust rating for each device used to sign in.', 'device fingerprint, ip address, sign-in risk', 'digital_db | devices: device_id, customer_id, first_seen; device_signals: device_id, ip_country, trust_rating', 'Streaming', 93, 'Restricted'],
+  ['Service Interaction History', 'Service', 'Contact Centre Insights', 'Phone calls, chats and branch visits, with topic, wait time and outcome.', 'call centre, chat, branch visit', 'service_db | interactions: interaction_id, customer_id, channel, topic; interaction_outcomes: interaction_id, wait_seconds, resolved_flag', 'Daily', 90, 'Open to all analysts'],
+  ['Customer Grievance Register', 'Service', 'Complaints Office', 'Formal expressions of dissatisfaction, with root cause and redress paid.', 'grievance, dissatisfaction, redress', 'service_db | complaint_cases: case_id, customer_id, category, opened_date; complaint_outcomes: case_id, root_cause, redress_amount', 'Daily', 92, 'Approval needed'],
+  ['Satisfaction Survey Results', 'Service', 'Contact Centre Insights', 'Scores and comments from surveys sent after a service contact.', 'nps, survey, customer feedback', 'service_db | survey_responses: survey_id, customer_id, interaction_id, score, comment', 'Weekly', 78, 'Open to all analysts'],
+  ['Offer Response History', 'Marketing', 'Campaign Analytics', 'Which offers were sent, opened and taken up, by channel.', 'campaign response, offers, take-up', 'marketing_db | offers_sent: customer_id, offer_id, channel, sent_date; offer_responses: offer_id, customer_id, response', 'Daily', 93, 'Open to all analysts'],
+  ['Contact Permissions', 'Marketing', 'Privacy Office', 'Current opt-in and opt-out choices for each channel.', 'opt-in, marketing preferences, privacy', 'marketing_db | contact_permissions: customer_id, channel, opt_in_flag, updated_date', 'Daily', 99, 'Open to all analysts'],
+  ['Past Due Loan Tracker', 'Credit risk', 'Credit Risk Data', 'Days past due, arrears balance and write-off status for every loan and card.', 'arrears, days past due, write-off', 'risk_db | loan_arrears: customer_id, loan_id, days_past_due, arrears_amount; loan_writeoffs: loan_id, writeoff_flag', 'Daily', 97, 'Approval needed'],
+  ['External Credit File Summary', 'Credit risk', 'Credit Risk Data', 'Monthly summary from credit reference agencies, with score, open credit lines and recent searches.', 'credit score, bureau, credit reference agency', 'risk_db | credit_file_summary: customer_id, score, open_lines, recent_searches', 'Monthly', 95, 'Restricted'],
+  ['Salary and Inflow Detection', 'Credit risk', 'Affordability Team', 'Regular incoming credits classified as wages, benefits or pension.', 'salary, wages, regular inflow', 'risk_db | income_streams: customer_id, inflow_type, monthly_amount, regularity', 'Weekly', 88, 'Approval needed'],
+  ['Household Outgoings Model', 'Credit risk', 'Affordability Team', 'Estimated essential and optional spending, with leftover income each month.', 'affordability, disposable income, essential spending', 'risk_db | household_budget: customer_id, essential_spend, optional_spend, disposable_income', 'Monthly', 85, 'Approval needed'],
+  ['Repayment Plan Outcomes', 'Credit risk', 'Collections Data', 'Hardship plans offered, promises to pay and whether they were kept.', 'forbearance, promise to pay, collections treatment', 'risk_db | repayment_plans: customer_id, loan_id, plan_type; repayment_promises: loan_id, promise_date, kept_flag', 'Daily', 91, 'Approval needed'],
+  ['Home Loan Book', 'Lending', 'Mortgage Data Team', 'All live mortgages, with rate type, term and loan to value.', 'mortgage, home loan, loan to value', 'lending_db | mortgages: loan_id, customer_id, property_id, maturity_date; mortgage_terms: loan_id, rate_type, ltv_pct', 'Daily', 97, 'Approval needed'],
+  ['Property Valuation History', 'Lending', 'Mortgage Data Team', 'Surveyed and indexed values for each property held as security.', 'collateral, property value, security', 'lending_db | properties: property_id, postcode; valuations: property_id, valuation, valuation_date, method', 'Monthly', 90, 'Open to all analysts'],
+  ['Flood and Storm Exposure', 'Sustainability', 'Climate Risk Team', 'Flood, storm and subsidence rating for each postcode under three warming scenarios.', 'physical climate risk, flood risk, hazard', 'climate_db | postcode_hazards: postcode, flood_rating, storm_rating, subsidence_rating, scenario', 'Yearly', 86, 'Open to all analysts'],
+  ['Business Client Financials', 'Business banking', 'Business Banking Data', 'Turnover, profit and debt from the filed accounts of small companies.', 'company accounts, turnover, sme', 'business_db | company_accounts: business_id, turnover, net_profit, total_debt, filing_date', 'Quarterly', 87, 'Approval needed'],
+  ['Business Account Cash Flow', 'Business banking', 'Business Banking Data', 'Daily money in, money out and closing balance for business current accounts.', 'cash flow, sme, money in and out', 'business_db | business_cash_flow: business_id, account_id, inflow, outflow, closing_balance', 'Daily', 95, 'Approval needed'],
+  ['Outbound Transfer Ledger', 'Payments', 'Payments Data Team', 'Domestic and cross-border money movements, with beneficiary and purpose.', 'wire transfer, remittance, beneficiary', 'payments_db | transfers: payment_id, customer_id, beneficiary_id, amount; beneficiaries: beneficiary_id, destination_country', 'Hourly', 96, 'Restricted'],
+  ['Confirmed Fraud Cases', 'Financial crime', 'Fraud Operations', 'Investigated cases, with final outcome, method and loss.', 'fraud label, chargeback, scam', 'fincrime_db | fraud_cases: case_id, transaction_id, customer_id; fraud_outcomes: case_id, fraud_type, loss_amount', 'Daily', 94, 'Restricted'],
+  ['Identity Verification Records', 'Financial crime', 'Client Due Diligence', 'Due diligence results, ownership structure and risk rating for each client.', 'kyc, due diligence, beneficial owner', 'fincrime_db | identity_checks: customer_id, risk_rating, verified_date, next_review; beneficial_owners: customer_id, owner_name', 'Daily', 96, 'Restricted'],
+  ['Watchlist Screening Results', 'Financial crime', 'Client Due Diligence', 'Name matches against sanctions and politically exposed person lists.', 'sanctions, pep, name screening', 'fincrime_db | screening_matches: customer_id, list_name, match_score, decision', 'Daily', 95, 'Restricted'],
+  ['Suspicious Activity Alerts', 'Financial crime', 'Monitoring Team', 'Alerts raised by monitoring rules, with investigator decision.', 'aml alert, transaction monitoring, investigation', 'fincrime_db | aml_alerts: alert_id, customer_id, rule_name; alert_decisions: alert_id, decision, closed_date', 'Daily', 92, 'Restricted'],
+  ['Daily Deposit Positions', 'Treasury', 'Treasury Data', 'End-of-day balance for savings and current accounts.', 'deposits, end-of-day balance, savings', 'treasury_db | deposit_balances: account_id, customer_id, balance, currency, position_date', 'Daily', 98, 'Open to all analysts'],
+  ['Liquidity Ladder', 'Treasury', 'Treasury Data', 'Expected cash in and out by maturity, with liquid asset buffer.', 'liquidity, maturity profile, funding', 'treasury_db | liquidity_ladder: position_date, maturity_bucket, inflow, outflow; liquid_asset_buffer: position_date, liquid_assets', 'Daily', 97, 'Approval needed'],
+  ['Economic Indicators', 'Reference', 'Economics Team', 'Unemployment, inflation, house prices and policy rate by region.', 'macroeconomic, unemployment, inflation, base rate', 'reference_db | economic_indicators: region, indicator, value, period', 'Monthly', 99, 'Open to all analysts'],
+  ['Market Price History', 'Markets', 'Markets Data Team', 'Closing quotes for bonds, shares and currencies.', 'market data, quotes, yield curve', 'markets_db | closing_prices: instrument_id, close_price, currency, price_date', 'Daily', 99, 'Open to all analysts'],
+  ['Trading Book Positions', 'Markets', 'Markets Data Team', 'Holdings by desk and instrument, with market value and counterparty.', 'trades, holdings by desk, exposure', 'markets_db | positions: position_id, instrument_id, desk, counterparty_id, market_value', 'Daily', 96, 'Restricted'],
+  ['Counterparty Ratings', 'Markets', 'Wholesale Credit', 'Internal and agency credit grades for trading partners.', 'counterparty, credit grade, agency rating', 'markets_db | counterparty_grades: counterparty_id, internal_grade, agency_grade; counterparty_limits: counterparty_id, limit_amount', 'Weekly', 94, 'Approval needed'],
+].map(([name, domain, owner, desc, tags, structure, refresh, quality, access], id) => {
+  const [db, rest] = structure.split(' | ');
+  const tables = rest.split('; ').map((t) => ({ name: t.split(': ')[0], columns: t.split(': ')[1].split(', ') }));
+  return { id, name, domain, owner, desc, tags, db, tables, columns: [...new Set(tables.flatMap((t) => t.columns))], refresh, quality, access };
+});
+
+// ---------- What each kind of data is called: keyword -> synonyms ----------
+const NEEDS = {
+  customer: ['Customer profile', { 'customer profile': ['client master', 'account holder', 'party'], demographics: ['age band', 'tenure', 'segment'] }],
+  exits: ['Customers who left', { churn: ['attrition', 'relationship exit'], 'account closure': ['closed account', 'close reason'] }],
+  holdings: ['Products they already have', { 'product ownership': ['product holdings', 'products held'], 'share of wallet': ['wallet share'] }],
+  spend: ['Card spending', { 'card transactions': ['card spend', 'card purchase', 'purchases'], spending: ['point of sale', 'settled debit'] }],
+  auths: ['Live card attempts', { 'card authorisation': ['authorisations', 'declines'], 'real-time transactions': ['real time', 'approve and decline'] }],
+  usage: ['Credit use', { 'credit utilisation': ['credit limit', 'share of limit used'], 'card balance': ['revolving balance'] }],
+  merchant: ['Merchants', { merchant: ['retailer', 'acceptor'], 'merchant category': ['category code'] }],
+  digital: ['App and website activity', { 'app usage': ['clickstream', 'app sessions', 'digital engagement'], logins: ['screens viewed', 'features used'] }],
+  device: ['Device and sign-in signals', { 'device id': ['device fingerprint', 'device trust'], 'login location': ['ip address', 'ip country', 'sign-in risk'] }],
+  contact: ['Service contacts', { 'customer service calls': ['call centre', 'phone calls', 'service interaction'], 'branch and chat': ['branch visit', 'chat'] }],
+  complaints: ['Complaints', { complaint: ['grievance', 'dissatisfaction'], compensation: ['redress'] }],
+  survey: ['Satisfaction', { satisfaction: ['nps', 'survey'], feedback: ['customer feedback', 'comments from surveys'] }],
+  campaign: ['Past offers and responses', { 'campaign response': ['offer response', 'take-up'], 'marketing history': ['sent opened and taken up'] }],
+  consent: ['Permission to contact', { consent: ['opt-in', 'opt-out', 'contact permissions'], 'marketing preferences': ['privacy'] }],
+  arrears: ['Missed payments', { delinquency: ['arrears', 'past due', 'days past due'], default: ['write-off', 'charge-off'] }],
+  bureau: ['External credit history', { 'credit score': ['external credit file', 'credit reference agency'], 'credit bureau': ['bureau', 'open credit lines'] }],
+  income: ['Income', { income: ['salary', 'wages', 'regular inflow'], earnings: ['estimated income', 'incoming credits'] }],
+  outgoings: ['Spending commitments', { affordability: ['disposable income', 'household outgoings'], 'living costs': ['essential spending', 'leftover income'] }],
+  plans: ['Repayment plans', { 'repayment plan': ['forbearance', 'hardship plans'], collections: ['promise to pay', 'collections treatment'] }],
+  mortgage: ['Mortgages', { mortgage: ['home loan', 'housing loan'], 'loan to value': ['ltv'] }],
+  property: ['Property values', { 'property value': ['property valuation', 'collateral'], 'house price': ['indexed values', 'held as security'] }],
+  climate: ['Physical climate risk', { 'climate risk': ['flood', 'storm', 'subsidence'], hazard: ['warming scenarios'] }],
+  emissions: ['Emissions and energy use', { 'carbon emissions': ['greenhouse gas', 'co2', 'financed emissions'], 'energy rating': ['energy performance certificate', 'epc'] }],
+  bizfin: ['Company accounts', { 'financial statements': ['company accounts', 'filed accounts', 'business client financials'], revenue: ['turnover', 'net profit'] }],
+  bizcash: ['Business cash flow', { 'cash flow': ['money in', 'closing balance'], 'business account': ['business current accounts'] }],
+  invoices: ['Unpaid invoices', { invoices: ['accounts receivable', 'trade debtors'], 'late payment by buyers': ['debtor days', 'invoice ageing'] }],
+  transfers: ['Money transfers', { 'money transfer': ['wire transfer', 'remittance', 'money movements'], recipient: ['beneficiary', 'cross-border'] }],
+  fraud: ['Confirmed fraud', { 'fraud cases': ['confirmed fraud', 'fraud label', 'fraud type'], disputes: ['chargeback', 'scam'] }],
+  kyc: ['Identity checks', { kyc: ['due diligence', 'identity verification'], ownership: ['beneficial owner', 'ownership structure'] }],
+  sanctions: ['Sanctions screening', { sanctions: ['watchlist', 'name screening'], 'political exposure': ['pep', 'politically exposed person'] }],
+  alerts: ['Past alerts and decisions', { 'suspicious activity': ['aml alert', 'transaction monitoring'], investigation: ['investigator decision', 'monitoring rules'] }],
+  deposits: ['Account balances', { deposits: ['savings', 'deposit positions'], 'account balance': ['end-of-day balance', 'position date'] }],
+  liquidity: ['Cash and funding', { liquidity: ['liquid asset', 'maturity profile'], funding: ['cash in and out by maturity'] }],
+  economy: ['Economic conditions', { 'economic conditions': ['macroeconomic', 'unemployment', 'inflation'], 'interest rates': ['base rate', 'policy rate'] }],
+  prices: ['Market prices', { 'market prices': ['market data', 'closing quotes', 'close price'], 'yield curve': ['bonds'] }],
+  positions: ['Trading positions', { 'trading positions': ['trading book', 'holdings by desk'], trades: ['market value'] }],
+  counterparty: ['Counterparty strength', { counterparty: ['trading partners'], 'credit rating': ['agency rating', 'credit grade'] }],
+  competitor: ['Competitor rates and offers', { 'competitor pricing': ['rival offers', 'price comparison'], 'market share': ['switching statistics'] }],
+};
+
+// ---------- Business problems: stands in for the language model ----------
+const PROBLEMS = [
+  { goal: 'spot customers who are likely to leave',
+    explain: 'You need two things: a record of customers who already left, and what they were doing beforehand. Comparing them with customers who stayed reveals the warning signs to look for in today’s customers.',
+    triggers: 'churn, leave, leaving, losing, lose, attrition, retention, retain, switch, cancel, close their account',
+    needs: { exits: 'Shows who left before, so a model has examples to learn from.', customer: 'Age, tenure and segment help explain who leaves.', spend: 'Falling card use is often an early sign.', digital: 'People tend to go quiet in the app before they go.', complaints: 'An unresolved problem is a common reason to leave.', competitor: 'A better rate elsewhere can be the trigger.' } },
+  { goal: 'catch fraud as it happens',
+    explain: 'You need confirmed fraud cases to learn from, plus live signals to check each new payment against. Past cases show the pattern. Live signals let you act before the money moves.',
+    triggers: 'fraud, fraudulent, scam, stolen, stole, account takeover, chargeback, unauthorised, unauthorized',
+    needs: { fraud: 'Known cases show a model what fraud looks like.', auths: 'You need the attempt itself, before the money moves.', device: 'A new device or odd location is a strong signal.', merchant: 'Some merchant types carry more risk.', spend: 'Normal habits make unusual ones stand out.' } },
+  { goal: 'find borrowers who may struggle to repay',
+    explain: 'You need a history of missed payments, plus the changes in income, spending and borrowing that came before them. Those changes give you time to offer help early.',
+    triggers: 'default, defaulting, missed payment, miss payment, miss a payment, struggle to repay, struggling, early warning, delinquency, delinquent, arrears, fall behind, financial difficulty, credit risk',
+    needs: { arrears: 'Past missed payments are the outcome you want to predict.', usage: 'Cards near their limit often come before a missed payment.', income: 'A drop in pay is an early warning.', outgoings: 'Shows how much room is left each month.', bureau: 'Shows borrowing at other lenders.', economy: 'Job losses and rate rises affect whole regions.' } },
+  { goal: 'reduce false alarms in money laundering checks',
+    explain: 'You need past alerts with the investigator’s decision, plus the client and transfer details behind each one. Together they show what separates a real concern from normal activity.',
+    triggers: 'money laundering, aml, laundering, suspicious, false positive, false alarm, sanctions, financial crime',
+    needs: { alerts: 'Past decisions show which alerts were worth raising.', transfers: 'The movements behind each alert.', kyc: 'Explains who the client is and what is normal for them.', sanctions: 'Adds name matches to the picture.' } },
+  { goal: 'match customers with the right next product',
+    explain: 'You need to know what customers already have, what they responded to before, and what suits them now. You also need their permission before you contact them.',
+    triggers: 'cross-sell, cross sell, upsell, next best, recommend, personalise, personalize, personalised, personalized, offer, campaign, marketing, target',
+    needs: { holdings: 'Avoids offering something they already have.', campaign: 'Shows what people responded to before.', customer: 'Life stage and segment shape what is relevant.', spend: 'Spending shows interests and needs.', income: 'Keeps offers suitable and affordable.', consent: 'You can only contact people who agreed to it.' } },
+  { goal: 'measure climate risk in home lending',
+    explain: 'You need to connect three things: where the hazards are, which homes you have lent against, and what those homes are worth. Together they show how much lending is exposed.',
+    triggers: 'climate, flood, flooding, storm, esg, net zero, emissions, carbon, sustainability',
+    needs: { climate: 'Rates the hazard at each location.', mortgage: 'Shows what has been lent and where.', property: 'Shows how much value is at risk.', emissions: 'Needed for reporting on energy use and carbon.' } },
+  { goal: 'make better lending decisions for small businesses',
+    explain: 'You need an up-to-date view of money coming in and going out, checked against accounts and repayment history. Accounts alone can be months old, so daily cash flow shows how the business is doing now.',
+    triggers: 'small business, small businesses, sme, business loan, business lending, working capital, business owners',
+    needs: { bizcash: 'Daily money in and out shows real trading health.', bizfin: 'Filed accounts give turnover, profit and debt.', arrears: 'Shows how earlier borrowing was repaid.', invoices: 'Late-paying buyers cause cash shortfalls.', economy: 'Local conditions affect trade.' } },
+  { goal: 'find out why customers complain',
+    explain: 'You need the complaints themselves, plus what happened to the customer beforehand. The complaint tells you what went wrong. The earlier contacts and app activity help show where it started.',
+    triggers: 'complaint, complaints, complain, complaining, unhappy, dissatisfied, satisfaction, customer service, customer experience, nps, wait times',
+    needs: { complaints: 'The formal record of what went wrong.', contact: 'Shows what happened before the complaint.', survey: 'Picks up unhappy customers who never complain.', digital: 'Shows where people get stuck online.' } },
+  { goal: 'choose the best way to help customers repay',
+    explain: 'You need to know which repayment plans worked before, and what each customer can afford now. That lets you offer a plan people are likely to keep.',
+    triggers: 'collections, collect, recover, recovery, repayment plan, hardship, vulnerable, forbearance',
+    needs: { plans: 'Shows which plans worked.', arrears: 'Shows who is behind and by how much.', outgoings: 'Sets a repayment people can afford.', contact: 'Shows which channel gets an answer.', income: 'Shows when money comes in.' } },
+  { goal: 'forecast cash and deposit levels',
+    explain: 'You need a daily history of balances, plus the events that make people move money. History shows the usual pattern. Rates and large transfers help explain the breaks in it.',
+    triggers: 'liquidity, deposit outflow, deposit outflows, withdraw, withdrawal, withdrawals, funding, treasury, cash forecast, bank run',
+    needs: { deposits: 'The daily history to forecast from.', liquidity: 'Shows known cash in and out by date.', economy: 'Rate changes move savings.', transfers: 'Large transfers out are an early sign.', competitor: 'Savers move when others pay more.' } },
+  { goal: 'approve people with little credit history fairly',
+    explain: 'You need other evidence that someone can repay, such as regular income and affordable spending. You also need past repayment results to check that the decisions are accurate and fair.',
+    triggers: 'thin file, no credit history, little credit history, new to credit, financial inclusion, affordability, underwriting, credit decision, credit decisions, loan approval',
+    needs: { income: 'Regular pay is evidence without a credit score.', outgoings: 'Shows what someone can afford.', bureau: 'Shows how thin the file really is.', arrears: 'Shows how similar customers repaid.', customer: 'Needed to test decisions for fairness.' } },
+  { goal: 'understand trading and counterparty risk',
+    explain: 'You need to know what you hold, how its price moves and who is on the other side of each trade. Together they show what you could lose, and why.',
+    triggers: 'trading, portfolio, market risk, counterparty, value at risk, hedge, hedging, bond, bonds',
+    needs: { positions: 'Shows what is held and with whom.', prices: 'Price history drives gains and losses.', counterparty: 'Shows how likely a partner is to fail.', economy: 'Used to build stress scenarios.' } },
+];
+const EXAMPLES = [
+  'We are losing credit card customers and want to know who is likely to leave in the next three months.',
+  'I need to spot borrowers who are heading for trouble early enough to help, before they miss a payment.',
+  'Too many of our money laundering alerts turn out to be nothing. I want to cut the false alarms.',
+  'How exposed are our mortgages to flooding over the next 20 years?',
+  'We want to offer small businesses faster working capital loans without taking on more risk.',
+];
+
+// ---------- Engine ----------
+const norm = (s) => ' ' + s.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ')
+  .map((w) => w.length > 3 && w.endsWith('s') && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w).join(' ') + ' ';
+const has = (text, term) => text.includes(norm(term));
+PRODUCTS.forEach((p) => { p.fields = [[norm(p.name), 4], [norm(p.tags), 3], [norm(p.columns.join(' ')), 2], [norm(p.desc), 2]]; });
+
+function understand(query) {
+  const text = norm(query);
+  const ranked = PROBLEMS.map((p) => ({ p, hits: p.triggers.split(', ').filter((t) => has(text, t)).length }))
+    .filter((x) => x.hits).sort((a, b) => b.hits - a.hits);
+  const problem = ranked[0]?.p;
+  const needs = new Map(Object.entries(problem?.needs ?? {}));
+  // Anything named directly in the request is searched for as well.
+  for (const [id, [, words]] of Object.entries(NEEDS)) {
+    if (!needs.has(id) && Object.entries(words).flat(2).some((t) => has(text, t))) needs.set(id, 'You asked for this directly.');
+  }
+  return { goal: problem?.goal, explain: problem?.explain, needs: [...needs].map(([id, why]) => makeNeed(id, NEEDS[id][0], why, NEEDS[id][1])) };
+}
+function makeNeed(id, label, why, words) {
+  const terms = Object.keys(words).map((text) => ({ text, kind: 'keyword', on: true }));
+  Object.values(words).flat().forEach((text) => terms.push({ text, kind: 'synonym', on: true }));
+  return { id, label, why, terms };
+}
+// A keyword the user adds gets synonyms too, when the word list knows it.
+function expand(word) {
+  const w = norm(word);
+  for (const [, words] of Object.values(NEEDS)) for (const [k, syns] of Object.entries(words))
+    if ([k, ...syns].some((t) => norm(t) === w)) return { [word]: [k, ...syns].filter((t) => norm(t) !== w) };
+  return { [word]: [] };
+}
+function search(needs) {
+  const results = PRODUCTS.map((product) => {
+    const hits = [];
+    for (const need of needs) {
+      let points = 0;
+      const terms = [];
+      for (const term of need.terms) {
+        if (!term.on) continue;
+        const best = Math.max(0, ...product.fields.map(([text, weight]) => has(text, term.text) ? weight : 0));
+        if (best) { points += best * (term.kind === 'keyword' ? 1.5 : 1); terms.push(term); }
+      }
+      // One passing mention in a description is not enough, unless the user typed the word.
+      if (points >= (need.id === 'own' ? 2 : 3)) hits.push({ need, terms, points });
+    }
+    return { product, hits, score: 0 };
+  }).filter((r) => r.hits.length);
+  // Rank by how well a product covers each need, with the most important needs (listed first) counting most.
+  needs.forEach((need, i) => {
+    const matches = results.flatMap((r) => r.hits.filter((h) => h.need === need).map((h) => [r, h.points]));
+    const most = Math.max(...matches.map(([, points]) => points));
+    matches.forEach(([r, points]) => { r.score += (points / most) ** 2 * Math.max(0.4, 1 - i * 0.1); });
+  });
+  results.sort((a, b) => b.score - a.score || b.product.quality - a.product.quality);
+  results.forEach((r, i) => { r.rank = i + 1; });
+  return results;
+}
+const best = (results, need) => results.map((r) => ({ r, h: r.hits.find((h) => h.need === need) }))
+  .filter((x) => x.h).sort((a, b) => b.h.points - a.h.points)[0]?.r;
+
+// ---------- Icons (24px line drawings) ----------
+const ICONS = {
+  search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5L21 21"/>',
+  spark: '<path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z"/>',
+  target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/>',
+  list: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  tag: '<path d="M3 3h8l10 10-8 8L3 11z"/><path d="M7.5 7.5h.01"/>',
+  swap: '<path d="M4 8h15l-4-4M20 16H5l4 4"/>',
+  check: '<path d="M4 12.5l5.5 5.5L20 6.5"/>',
+  database: '<ellipse cx="12" cy="5.5" rx="8" ry="3"/><path d="M4 5.5v13c0 1.7 3.6 3 8 3s8-1.3 8-3v-13M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  table: '<path d="M3 4h18v16H3zM3 10h18M10 10v10"/>',
+  column: '<path d="M4 4h16v16H4zM9.5 4v16M14.5 4v16"/>',
+  box: '<path d="M12 3l9 4.5v9L12 21l-9-4.5v-9zM3 7.5l9 4.5 9-4.5M12 12v9"/>',
+  next: '<path d="M9 5l7 7-7 7"/>',
+  key: '<circle cx="8" cy="15" r="4.5"/><path d="M11.5 11.5L20 3M16 7l3 3"/>',
+  lock: '<path d="M5 11h14v10H5zM8 11V7.5a4 4 0 018 0V11"/>',
+  open: '<path d="M5 11h14v10H5zM8 11V7.5a4 4 0 017.5-2"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>',
+  gap: '<circle cx="12" cy="12" r="9" stroke-dasharray="3.5 3.5"/><path d="M12 7.5v5.5M12 16.5h.01"/>',
+  alert: '<path d="M12 3l10 18H2zM12 10v5M12 18h.01"/>',
+  link: '<path d="M10 14a4.5 4.5 0 006.4 0l3-3A4.5 4.5 0 0013 4.600l-1 1M14 10a4.500 4.500 0 00-6.400 0l-3 3a4.500 4.500 0 006.400 6.400l1-1"/>',
+  user: '<circle cx="12" cy="8" r="4.500"/><path d="M3.500 21a8.500 8.500 0 0117 0"/>',
+  exit: '<path d="M13 4H4v16h9M9 12h12M17 8l4 4-4 4"/>',
+  card: '<path d="M2 5h20v14H2zM2 10h20M6 15h4"/>',
+  shop: '<path d="M4 10v11h16V10M2 10l3-7h14l3 7zM10 21v-6h4v6"/>',
+  phone: '<path d="M7 2h10v20H7zM11 18.500h2"/>',
+  headset: '<path d="M4 15v-3a8 8 0 0116 0v3M4 14h3v6H4zM17 14h3v6h-3z"/>',
+  chat: '<path d="M3 4h18v13H10l-5 4v-4H3z"/>',
+  megaphone: '<path d="M3 10v5h4l11 5V5L7 10zM21 10.500v4"/>',
+  shield: '<path d="M12 2.500l8 3v6c0 5-3.500 8.500-8 10-4.500-1.500-8-5-8-10v-6z"/>',
+  file: '<path d="M5 2h10l5 5v15H5zM9 12h7M9 16h7"/>',
+  coins: '<circle cx="12" cy="12" r="9"/><path d="M12 6.500v11M15 9c-1-1.500-6-1.500-6 .800S15 12 15 14.300s-5 2.200-6 .700"/>',
+  house: '<path d="M2.500 11.500L12 3l9.500 8.500M5 10v11h14V10M10 21v-6h4v6"/>',
+  storm: '<path d="M7 15a4.500 4.500 0 010-9 5.500 5.500 0 0110.500 1.500A3.800 3.800 0 0117 15M12.500 11L10 16h4l-2.500 5"/>',
+  leaf: '<path d="M4 20C4 9 10 4 21 3c0 11-5 17-14 15M4 20c2-5 5-8 10-10"/>',
+  building: '<path d="M4 21V3h11v18M15 9h5v12M2 21h20M8 7h3M8 11h3M8 15h3"/>',
+  chart: '<path d="M3 3v18h18M7 15l4-5 3 3 6-7"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>',
+  scale: '<path d="M12 3v18M7 21h10M4 7h16M4 7l-2.500 7h5zM20 7l-2.500 7h5z"/>',
+};
+const NEED_ICON = { customer: 'user', exits: 'exit', holdings: 'box', spend: 'card', auths: 'card', usage: 'card', merchant: 'shop', digital: 'phone', device: 'phone', contact: 'headset', complaints: 'chat', survey: 'chat', campaign: 'megaphone', consent: 'check', arrears: 'alert', bureau: 'file', income: 'coins', outgoings: 'coins', plans: 'file', mortgage: 'house', property: 'house', climate: 'storm', emissions: 'leaf', bizfin: 'building', bizcash: 'coins', invoices: 'file', transfers: 'swap', fraud: 'shield', kyc: 'user', sanctions: 'globe', alerts: 'alert', deposits: 'coins', liquidity: 'coins', economy: 'chart', prices: 'chart', positions: 'chart', counterparty: 'scale', competitor: 'scale', own: 'tag' };
+const TOPICS = [
+  ['Customers', 'user', ['Customer', 'Marketing']],
+  ['Cards and payments', 'card', ['Cards', 'Payments']],
+  ['Digital and service', 'headset', ['Digital', 'Service']],
+  ['Credit risk', 'alert', ['Credit risk']],
+  ['Financial crime', 'shield', ['Financial crime']],
+  ['Treasury and markets', 'chart', ['Treasury', 'Markets', 'Reference']],
+  ['Home lending', 'house', ['Lending', 'Sustainability']],
+  ['Business banking', 'building', ['Business banking']],
+];
+const PREFILL = [['Customers leaving', 'exit'], ['Missed payments', 'alert'], ['False alarms', 'shield'], ['Flood risk', 'storm'], ['Small business loans', 'building']];
+
+// ---------- Design notes: priority and reason for each part of the screen ----------
+const PRIORITY = ['Must have', 'Should have', 'Nice to have'];
+const NOTES = {
+  ask: ['Problem box', 0, 'People know their problem, not the name of the table. Everything else depends on this.'],
+  prefill: ['Ready-made questions', 1, 'A blank box is hard to start. These show what a good question looks like.'],
+  browse: ['Browse by topic', 1, 'Some people want to look around first, before they have a question.'],
+  flow: ['Search steps', 1, 'Seeing how the search was done builds trust and shows where it went wrong.'],
+  terms: ['Edit search terms', 2, 'Lets experts correct the search without rewriting the question.'],
+  summary: ['AI summary', 0, 'Explains what data is needed and why, so people can judge the advice without opening every result.'],
+  gap: ['Missing data', 1, 'Saves a fruitless hunt, and tells data teams what to publish next.'],
+  tabs: ['Result types', 1, 'Some people want a whole data product. Others need one table or column.'],
+  match: ['Why it matched', 1, 'Explains why a result is here when its name looks unrelated.'],
+  facts: ['Quality, updates and access', 0, 'Decides whether the data is usable before anyone spends time on it.'],
+  path: ['Database, tables and columns', 0, 'Data scientists check the structure to see if the data fits.'],
+  request: ['Request access', 0, 'Finding data only helps if people can get it.'],
+};
+
+// ---------- Page ----------
+const $ = (id) => document.getElementById(id);
+function el(tag, props = {}, ...kids) {
+  const node = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else if (k in node) node[k] = v;
+    else node.setAttribute(k, v);
+  }
+  node.append(...kids.flat(3).filter((x) => x || x === 0));
+  return node;
+}
+function icon(name) {
+  const t = document.createElement('template');
+  t.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
+  return t.content.firstChild;
+}
+const withIcon = (name, ...kids) => el('span', { className: 'with' }, icon(name), el('span', {}, kids));
+const badge = (name) => el('span', { className: 'badge' }, icon(name));
+const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const wait = (ms) => new Promise((r) => setTimeout(r, calm.matches ? 0 : ms));
+const unique = (a) => [...new Set(a)];
+const topicOf = (p) => TOPICS.find(([, , domains]) => domains.includes(p.domain));
+const isOpen = (p) => p.access === 'Open to all analysts';
+let state = null, run = 0;
+const requested = new Set();
+
+const tip = $('tip');
+function hideTip() { if (tip.matches(':popover-open')) tip.hidePopover(); }
+function note(id) {
+  const [title, level, why] = NOTES[id];
+  const show = (e) => {
+    hideTip();
+    tip.replaceChildren(el('b', { className: 'p' + level }, `P${level} ${PRIORITY[level]}`), el('div', {}, why));
+    tip.showPopover();
+    const at = e.currentTarget.getBoundingClientRect();
+    const below = at.bottom + 8 + tip.offsetHeight < innerHeight;
+    tip.style.left = Math.max(12, Math.min(at.left - 12, document.documentElement.clientWidth - tip.offsetWidth - 12)) + 'px';
+    tip.style.top = (below ? at.bottom + 8 : at.top - 8 - tip.offsetHeight) + 'px';
+  };
+  return el('button', { type: 'button', className: 'i', 'aria-label': `Design note, ${title}. P${level} ${PRIORITY[level]}. ${why}`, onmouseenter: show, onfocus: show, onclick: show, onmouseleave: hideTip, onblur: hideTip }, 'i');
+}
+addEventListener('scroll', hideTip, { passive: true });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') hideTip(); });
+
+function ring(value, small) {
+  const node = el('span', { className: 'ring' + (small ? ' small' : ''), role: 'img', 'aria-label': `Quality ${value}%` }, String(value));
+  node.insertAdjacentHTML('beforeend', `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" stroke="#e0ebec"/><circle cx="20" cy="20" r="17" pathLength="100" stroke-dasharray="${value} 100" stroke="${value < 90 ? '#e09e16' : '#0b4a5a'}"/></svg>`);
+  return node;
+}
+
+// ---------- Home ----------
+function renderTopics() {
+  $('topics').replaceChildren(...TOPICS.map(([name, ico, domains]) => {
+    const all = PRODUCTS.filter((p) => domains.includes(p.domain));
+    const items = all.map((p, i) => el('li', { hidden: i > 2 }, el('button', { type: 'button', onclick: () => openDetail(p) }, p.name, ring(p.quality, true))));
+    const more = all.length > 3 && el('button', { type: 'button', className: 'more', onclick: () => { items.forEach((x) => { x.hidden = false; }); more.remove(); items[3].firstChild.focus(); } }, `Show ${all.length - 3} more`);
+    return el('div', { className: 'topic' }, el('h3', {}, badge(ico), el('span', {}, name), el('span', {}, String(all.length))), el('ul', {}, items), more);
+  }));
+}
+function openDetail(p) {
+  $('detail').replaceChildren(
+    el('div', { className: 'bar' }, el('span', { className: 'muted' }, 'Simulated data product'), el('button', { type: 'button', className: 'quiet', onclick: () => $('detail').close() }, 'Close')),
+    card({ product: p, hits: [] }, true, 'div'));
+  $('detail').showModal();
+}
+
+// ---------- Search ----------
+const words = (kind) => unique(state.needs.flatMap((n) => n.terms.filter((t) => t.on && t.kind === kind).map((t) => t.text)));
+function flow(done) {
+  const lines = [
+    ['target', state.goal ? 'Goal' : 'Topic', 'understood'], ['list', state.needs.length, 'data needs'], ['tag', words('keyword').length, 'keywords'],
+    ['swap', words('synonym').length, 'synonyms'], ['search', state.results.length, 'matches'],
+  ];
+  return el('ol', { className: 'flow', 'aria-label': 'How this search worked' }, lines.map(([ico, n, label], i) =>
+    el('li', { className: i < done ? 'on' : i === done ? 'now' : '' }, el('span', { className: 'dot' }, icon(ico)), el('b', {}, i < done ? n : '…'), label)));
+}
+async function start(query, push = true) {
+  query = query.trim();
+  if (!query) return;
+  const id = ++run;
+  $('q').value = query;
+  markPrefill();
+  // The question goes after #, which browsers never send to the server.
+  if (push) try { history.pushState(null, '', '#q=' + encodeURIComponent(query)); } catch { /* opened from disk */ }
+  document.body.classList.add('searched');
+  $('search').hidden = false;
+  scrollTo(0, 0);
+  state = { query, tab: 'products', edit: false, ...understand(query) };
+  if (!state.needs.length) return nothing();
+  state.results = search(state.needs);
+  $('status').textContent = 'Searching';
+  const chips = [
+    state.goal ? [el('span', { className: 'chip key' }, icon('target'), state.goal)] : [],
+    state.needs.map((n) => el('span', { className: 'chip' }, icon(NEED_ICON[n.id]), n.label)),
+    words('keyword').map((w) => el('span', { className: 'chip key' }, w)),
+    words('synonym').map((w) => el('span', { className: 'chip' }, w)),
+  ];
+  for (let i = 0; i < 5; i++) {
+    $('search').replaceChildren(flow(i), el('div', { className: 'cloud' }, i ? chips[i - 1] : []));
+    await wait(i ? 850 : 500);
+    if (id !== run) return;
+  }
+  render();
+}
+function nothing() {
+  $('status').textContent = 'Question not recognised';
+  $('search').replaceChildren(el('div', { className: 'empty' }, icon('gap'),
+    el('h2', {}, 'I couldn’t tell what data this needs'),
+    el('p', {}, 'This mockup knows common banking problems. Pick a question above, or say what you want to predict or reduce.')));
+}
+function render() {
+  state.results = search(state.needs);
+  $('search').replaceChildren(flow(5), editor(), ...(state.results.length ? [summary(), results()] : [el('div', { className: 'empty' }, icon('gap'), el('h2', {}, 'Nothing matches these terms'), el('p', {}, 'Switch some back on, or add a keyword.'))]));
+  $('status').textContent = `${plural(state.results.length, 'data product')} found`;
+}
+const refocus = (key) => document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+
+function editor() {
+  const body = el('div', { className: 'needs', hidden: !state.edit });
+  const toggle = el('button', { type: 'button', className: 'toggle', 'aria-expanded': String(state.edit), onclick: () => {
+    state.edit = !state.edit; body.hidden = !state.edit; toggle.setAttribute('aria-expanded', state.edit); toggle.textContent = state.edit ? 'Hide search terms' : 'Edit search terms';
+  } }, state.edit ? 'Hide search terms' : 'Edit search terms');
+  const chip = (need, t) => {
+    const key = `${need.id}/${t.kind}/${t.text}`;
+    return el('button', { type: 'button', className: 'chip' + (t.kind === 'keyword' ? ' key' : ''), 'aria-pressed': String(t.on), 'data-key': key, onclick: () => { t.on = !t.on; render(); refocus(key); } }, t.text);
+  };
+  const input = el('input', { 'aria-label': 'Add a keyword', placeholder: 'For example, mortgage', autocomplete: 'off', required: true, 'data-key': 'add' });
+  const form = el('form', { className: 'add', onsubmit: (e) => {
+    e.preventDefault();
+    const word = input.value.trim();
+    if (!norm(word).trim()) return;
+    let own = state.needs.find((n) => n.id === 'own');
+    if (!own) state.needs.push(own = makeNeed('own', 'Your keywords', 'You added this to the search.', {}));
+    makeNeed('own', '', '', expand(word)).terms.forEach((t) => { if (!own.terms.some((o) => norm(o.text) === norm(t.text))) own.terms.push(t); });
+    render();
+    refocus('add');
+  } }, input, el('button', { className: 'quiet' }, 'Add'));
+  body.append(...state.needs.map((need) => {
+    const n = state.results.filter((r) => r.hits.some((h) => h.need === need)).length;
+    return el('div', {}, el('h3', {}, icon(NEED_ICON[need.id]), need.label, n ? el('span', { className: 'muted' }, String(n)) : el('mark', {}, 'No match')), el('div', { className: 'terms' }, need.terms.map((t) => chip(need, t))));
+  }), el('div', {}, el('h3', {}, icon('tag'), 'Add a keyword'), form));
+  return el('div', { className: 'edit' }, el('div', {}, el('span', { className: 'muted' }, 'How it searched'), note('flow'), toggle, note('terms')), body);
+}
+
+function goTo(r) {
+  state.tab = 'products';
+  document.querySelector('.results').replaceWith(results());
+  const node = $('product-' + r.product.id);
+  node.focus({ preventScroll: true });
+  node.scrollIntoView({ behavior: calm.matches ? 'auto' : 'smooth', block: 'center' });
+}
+function summary() {
+  const { results: found, needs, goal } = state;
+  const covered = needs.map((need) => [need, best(found, need)]).filter(([, r]) => r);
+  const gaps = needs.filter((need) => need.terms.some((t) => t.on) && !best(found, need));
+  const top = unique(covered.map(([, r]) => r.product));
+  const keys = {};
+  top.forEach((p) => p.columns.filter((c) => c.endsWith('_id')).forEach((c) => { keys[c] = (keys[c] ?? 0) + 1; }));
+  const [key, shared] = Object.entries(keys).sort((a, b) => b[1] - a[1])[0] ?? [];
+  const gated = top.filter((p) => !isOpen(p)).length;
+  const weak = top.filter((p) => p.quality < 90);
+  return el('section', { className: 'summary', 'aria-label': 'AI summary' },
+    el('h2', {}, icon('spark'), 'AI summary (simulated)', note('summary')),
+    el('p', {}, state.explain ?? `You named the data you want, so I searched for it directly. Add the problem you’re solving to see what else could help.`),
+    el('h3', {}, 'What you need and why'),
+    el('ul', { className: 'plan' },
+      covered.map(([need, r]) => el('li', {}, badge(NEED_ICON[need.id]),
+        el('div', {}, el('b', {}, need.label), el('p', {}, el('b', {}, 'Why: '), need.why)),
+        el('button', { type: 'button', className: 'use', onclick: () => goTo(r) }, el('span', {}, r.product.name), el('b', {}, '#' + r.rank)))),
+      gaps.map((need, i) => el('li', { className: 'gap' }, badge(NEED_ICON[need.id]),
+        el('div', {}, el('b', {}, need.label), el('p', {}, el('b', {}, 'Why: '), need.why)),
+        el('b', { className: 'with' }, 'Not in catalog', i === 0 && note('gap'))))),
+    el('h3', {}, 'Before you start'),
+    el('div', { className: 'points' },
+      shared > 1 && withIcon('link', `${shared === top.length ? `All ${shared}` : `${shared} of ${top.length}`} join on ${key}`),
+      gated > 0 && withIcon('lock', `${gated} of ${top.length} ${gated === 1 ? 'needs' : 'need'} approval`),
+      weak.length > 0 && withIcon('alert', weak.length === 1 ? `${weak[0].name}: ${weak[0].quality}% quality` : `${weak.length} below 90% quality`)));
+}
+
+// ---------- Results: data products, databases, tables, columns ----------
+const activeTerms = () => state ? unique(state.needs.flatMap((n) => n.terms.filter((t) => t.on).map((t) => t.text))) : [];
+const nameHit = (name, terms) => terms.some((t) => has(norm(name), t));
+function catalogHits() {
+  const terms = activeTerms();
+  const tables = state.results.flatMap((r) => r.product.tables.map((t) => ({ ...t, product: r.product, hits: t.columns.filter((c) => nameHit(c, terms)) })));
+  tables.sort((a, b) => b.hits.length - a.hits.length);
+  const uses = {};
+  tables.forEach((t) => t.columns.forEach((c) => (uses[c] ??= []).push(t)));
+  const columns = Object.entries(uses).map(([name, where]) => ({ name, where, match: nameHit(name, terms), join: name.endsWith('_id') && unique(where.map((t) => t.product)).length > 1 }))
+    .filter((c) => c.match || c.join).sort((a, b) => b.match - a.match || b.where.length - a.where.length);
+  const databases = unique(tables.map((t) => t.product.db)).map((db) => ({ db, tables: tables.filter((t) => t.product.db === db) })).sort((a, b) => b.tables.length - a.tables.length);
+  return { tables, columns, databases };
+}
+function grid(heads, rows) {
+  return el('div', { className: 'scroll' }, el('table', {}, el('thead', {}, el('tr', {}, heads.map((h) => el('th', { scope: 'col' }, h)))), el('tbody', {}, rows.map((r) => el('tr', {}, r.map((c) => el('td', {}, c)))))));
+}
+function results() {
+  const { tables, columns, databases } = catalogHits();
+  const views = {
+    products: ['Data products', 'box', state.results.length, () => el('ol', {}, state.results.map((r, i) => card(r, i === 0)))],
+    databases: ['Databases', 'database', databases.length, () => grid(['Database', 'Matching tables', 'Data products'], databases.map((d) => [withIcon('database', d.db), String(d.tables.length), unique(d.tables.map((t) => t.product.name)).join(', ')]))],
+    tables: ['Tables', 'table', tables.length, () => grid(['Table', 'Database', 'Data product', 'Matching columns'], tables.map((t) => [withIcon('table', t.name), t.product.db, t.product.name, t.hits.length ? el('span', { className: 'row tight', style: 'margin:0' }, t.hits.map((c) => el('mark', {}, c))) : 'None by name']))],
+    columns: ['Columns', 'column', columns.length, () => grid(['Column', 'Type', 'Found in', 'Why'], columns.map((c) => [withIcon(c.join ? 'key' : 'column', c.name), columnType(c.name), unique(c.where.map((t) => t.name)).join(', '), c.match ? el('mark', {}, 'Name match') : 'Join key']))],
+  };
+  return el('section', { className: 'results', 'aria-label': 'Results' },
+    el('div', { className: 'tabs' }, Object.entries(views).map(([id, [label, ico, n]]) => el('button', { type: 'button', 'aria-pressed': String(state.tab === id), 'data-key': 'tab-' + id, onclick: () => { state.tab = id; document.querySelector('.results').replaceWith(results()); refocus('tab-' + id); } }, withIcon(ico, `${label} ${n}`))), note('tabs')),
+    views[state.tab][2] ? views[state.tab][3]() : el('p', { style: 'padding:1rem 0' }, 'None match by name.'));
+}
+const columnType = (c) => /_id$/.test(c) ? 'Identifier' : /(date|time|period|first_seen|next_review)$/.test(c) ? 'Date or time' : /flag$/.test(c) ? 'Yes or no'
+  : /(amount|balance|pct|score|limit|spend|income|estimate|value|valuation|price|months|seconds|flow|debt|profit|turnover|lines|searches|days_past_due|assets|confidence)$/.test(c) ? 'Number' : 'Text';
+
+// Design notes appear on the first card only, so they don't repeat down the page.
+function card(r, notes, tag = 'li') {
+  const p = r.product;
+  const terms = unique(r.hits.flatMap((h) => h.terms).map((t) => t.text));
+  const columns = r.hits.length ? activeTerms() : [];
+  const schema = el('div', { className: 'schema', hidden: r.hits.length > 0 }, p.tables.map((t) => el('div', {}, el('h4', {}, icon('table'), t.name), el('ul', {}, t.columns.map((c) => el('li', { className: nameHit(c, columns) ? 'hit' : '' }, c, el('span', { className: 'muted' }, columnType(c))))))));
+  const toggle = el('button', { type: 'button', className: 'toggle with', 'aria-expanded': String(!schema.hidden), onclick: () => { schema.hidden = !schema.hidden; toggle.setAttribute('aria-expanded', !schema.hidden); } }, icon('column'), plural(p.columns.length, 'column'));
+  const request = el('button', { type: 'button', className: 'quiet', disabled: requested.has(p.id), onclick: () => {
+    requested.add(p.id);
+    request.replaceChildren(icon('check'), 'Requested');
+    request.disabled = true;
+    $('status').textContent = `Access requested for ${p.name}. This is a mockup, so nothing was sent.`;
+  } }, requested.has(p.id) ? [icon('check'), 'Requested'] : [icon('key'), 'Request access']);
+  return el(tag, { className: 'card', id: (r.rank ? 'product-' : 'detail-') + p.id, tabIndex: -1 },
+    badge(topicOf(p)[1]),
+    el('div', {}, el('h3', {}, r.rank ? `${r.rank}. ${p.name}` : p.name), el('p', { className: 'muted' }, p.desc)),
+    el('div', { className: 'quality' }, ring(p.quality), 'Quality'),
+    el('div', { className: 'wide' },
+      terms.length > 0 && el('div', { className: 'row tight' }, withIcon('target', 'Matched'), terms.slice(0, 3).map((t) => el('mark', {}, t)), terms.length > 3 && el('span', { className: 'muted' }, `+${terms.length - 3}`), notes && note('match')),
+      el('div', { className: 'row tight path' }, el('span', { className: 'chip key' }, icon('database'), p.db), icon('next'), p.tables.map((t) => el('span', { className: 'chip' }, icon('table'), t.name)), icon('next'), toggle, notes && note('path')),
+      schema,
+      el('div', { className: 'row' }, withIcon('clock', p.refresh), withIcon(isOpen(p) ? 'open' : 'lock', p.access), withIcon('user', p.owner), notes && note('facts')),
+      el('div', { className: 'row' }, request, notes && note('request'))));
+}
+
+// ---------- Start ----------
+document.querySelectorAll('[data-icon]').forEach((x) => x.replaceWith(icon(x.dataset.icon)));
+document.querySelectorAll('[data-note]').forEach((x) => x.replaceWith(note(x.dataset.note)));
+const prefills = PREFILL.map(([label, ico], i) => el('button', { type: 'button', className: 'with', 'aria-pressed': 'false', onclick: () => { $('q').value = EXAMPLES[i]; markPrefill(); $('q').focus(); } }, icon(ico), label));
+$('prefill').append(...prefills, note('prefill'));
+function markPrefill() { prefills.forEach((b, i) => b.setAttribute('aria-pressed', $('q').value === EXAMPLES[i])); }
+$('q').addEventListener('input', markPrefill);
+$('notes').addEventListener('change', (e) => document.body.classList.toggle('no-notes', !e.target.checked));
+$('ask').addEventListener('submit', (e) => { e.preventDefault(); start($('q').value); });
+$('q').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('ask').requestSubmit(); } });
+function fromUrl() {
+  const q = new URLSearchParams(location.hash.slice(1)).get('q');
+  if (q) return start(q, false);
+  run++;
+  state = null;
+  document.body.classList.remove('searched');
+  $('search').hidden = true;
+  $('q').value = '';
+  markPrefill();
+}
+addEventListener('popstate', fromUrl);
+renderTopics();
+fromUrl();
+</script>
+</body>
+</html>

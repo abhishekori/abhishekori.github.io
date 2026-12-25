@@ -1,0 +1,43 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Data Discovery | Abhishek Kori</title><meta name="description" content="Describe a business problem. Get the data that could help solve it."><meta property="og:title" content="Data Discovery"><meta property="og:description" content="Describe a business problem. Get the data that could help solve it."><meta property="og:url" content="https://abhishekori.github.io/prototypes/data-discovery/"><meta name="color-scheme" content="light"><link rel="preload" href="/fonts/cabin-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="canonical" href="https://abhishekori.github.io/prototypes/data-discovery/"><link rel="icon" href="/favicon.svg" type="image/svg+xml"><link rel="alternate" type="application/rss+xml" title="Abhishek Kori" href="/rss.xml"><link rel="sitemap" href="/sitemap-index.xml"><link rel="stylesheet" href="/_astro/Base.CJJm-G3j.css"></head><body><a class="skip" href="#main">Skip to content</a><header class="field"><a class="name" href="/">Abhishek Kori</a><nav aria-label="Main"><a href="/prototypes/" aria-current="true">Prototypes</a><a href="/videos/">Videos</a><a href="/skills/">Claude skills</a><a href="/about/">About</a></nav></header><main id="main"><div class="field opening"><div class="listing"><img class="icon large" src="/icons/data-discovery.svg" alt="" width="64" height="64"><div><h1>Data Discovery</h1><p class="intro">Describe a business problem. Get the data that could help solve it.</p></div></div><p class="contact"><a class="button" href="/demos/data-discovery/index.html">Open prototype</a></p></div><div class="content"><div class="detail"><dl><div><dt>Status</dt><dd>Clickable</dd></div><div><dt>Data used</dt><dd>Made up, for a fictional bank. Nothing you type is saved or sent.</dd></div><div><dt>Version</dt><dd>0.1, <time datetime="2026-12-25">Dec 25, 2026</time></dd></div></dl><article><p><img src="/demos/data-discovery/preview.png" alt="The results page: five search steps, a summary of what data is needed and why, and a list of matching data products."></p>
+<h2 id="the-problem">The problem</h2>
+<p>Data catalogs expect you to know what the data is called. Data scientists usually start with a business problem instead.</p>
+<h2 id="try-it">Try it</h2>
+<ol>
+<li>Pick a ready-made question and select <strong>Find data</strong>.</li>
+<li>Switch between data products, databases, tables and columns.</li>
+<li>Hover over any <strong>i</strong> to see why that part exists and its priority.</li>
+</ol>
+<h2 id="decisions-i-made">Decisions I made</h2>
+<table>
+<thead>
+<tr>
+<th>Decision</th>
+<th>Why</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Search page, not a chatbot</td>
+<td>People already know how to scan results</td>
+</tr>
+<tr>
+<td>Show the search steps</td>
+<td>A wrong turn is easy to spot and fix</td>
+</tr>
+<tr>
+<td>Say what is missing</td>
+<td>A gap is more useful than a weak match</td>
+</tr>
+<tr>
+<td>Simulate the AI</td>
+<td>Tests the flow before paying for a model</td>
+</tr>
+</tbody>
+</table>
+<h2 id="how-i-would-measure-it">How I would measure it</h2>
+<ul>
+<li>Searches that end in an access request</li>
+<li>Searches where people had to change the terms</li>
+</ul>
+<p>The search and ranking run live on the sample catalog. Fixed rules stand in for the AI that reads the question.</p>
+</article></div></div></main><footer class="field"><h2>Get in touch</h2><p class="contact"><a class="button" href="https://www.linkedin.com/in/abhishekori/">Message me on LinkedIn</a></p></footer></body></html>
