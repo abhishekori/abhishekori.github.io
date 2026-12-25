@@ -14,6 +14,7 @@
   --mark: #0b5a6e;       /* chart line and funnel bars */
   --bg: #f4f8f8;
   --soft: #e0ebec;       /* rules and bar tracks */
+  --stripe: #9dbac0;     /* people lost between funnel steps */
   --text: #10262d;
   --muted: #47616a;
   --good: #2b7a4b; --close: #b87a00; --behind: #b3402a;
@@ -43,14 +44,15 @@ section > h2 + p { max-width: 44rem; margin-top: .375rem; }
 .star { display: grid; gap: 2rem 3.5rem; margin-top: 1.25rem; }
 .star > * { min-width: 0; }
 .big { font-size: 4rem; font-weight: 700; line-height: 1; }
-#chart { position: relative; margin-top: 1.25rem; }
-#chart svg { display: block; width: 100%; touch-action: pan-y; }
-#chart text { fill: var(--muted); font: .875rem var(--font); }
+#chart, #scatter { position: relative; margin-top: 1.25rem; }
+#chart svg, #scatter svg { display: block; width: 100%; touch-action: pan-y; }
+#chart text, #scatter text { fill: var(--muted); font: .875rem var(--font); }
 .tip { position: absolute; top: 0; padding: .375rem .625rem; border-radius: 4px; background: var(--text); color: #fff; font-size: .9375rem; line-height: 1.35; white-space: nowrap; pointer-events: none; }
 .star h3, .callout h3 { font-size: 1.25rem; }
 dl div { padding-block: .625rem; border-bottom: 1px solid var(--soft); }
 dt { font-weight: 700; }
 dd { color: var(--muted); }
+#chart .tip, #scatter .tip { z-index: 1; }
 details { margin-top: .75rem; }
 summary { cursor: pointer; color: var(--mark); text-decoration: underline; text-underline-offset: .2em; }
 @media (min-width: 60rem) { .star { grid-template-columns: 3fr 2fr; } }
@@ -59,15 +61,24 @@ summary { cursor: pointer; color: var(--mark); text-decoration: underline; text-
 .journey h3 { font-size: 1.25rem; }
 .journey li { padding-top: .75rem; border-top: 3px solid var(--mark); }
 .value { margin-top: .75rem; font-size: 2rem; font-weight: 700; line-height: 1.1; }
+/* Bullet bar: the fill is today, the tick is the target */
+.bullet { position: relative; height: .75rem; margin-top: .625rem; background: var(--soft); }
+.bullet i { position: absolute; inset: 0 auto 0 0; background: var(--mark); }
+.bullet b { position: absolute; top: -4px; bottom: -4px; width: 3px; margin-left: -1.5px; background: var(--text); }
+.spark { display: block; width: 100%; height: 2.5rem; margin-top: .75rem; overflow: visible; }
 .status { display: flex; align-items: center; gap: .4rem; margin-top: .375rem; }
 .status svg { flex: none; width: 1rem; height: 1rem; }
-@media (min-width: 40rem) { .journey { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); } .journey li { display: grid; grid-template-rows: subgrid; grid-row: span 5; row-gap: 0; } }
+@media (min-width: 40rem) { .journey { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); } .journey li { display: grid; grid-template-rows: subgrid; grid-row: span 7; row-gap: 0; } }
 
 .funnel { margin-top: 1.5rem; padding: 0; list-style: none; }
 .funnel li { display: grid; grid-template-columns: 1fr auto; gap: .125rem 1rem; padding-block: .5rem; }
 .name { font-weight: 700; }
-.track { grid-column: 1 / -1; height: 1.25rem; background: var(--soft); border-radius: 0 4px 4px 0; }
-.bar { height: 100%; min-width: 2px; background: var(--mark); border-radius: 0 4px 4px 0; }
+.track { display: flex; gap: 2px; grid-column: 1 / -1; height: 1.75rem; }
+.bar { background: var(--mark); }
+.lost { background: repeating-linear-gradient(135deg, var(--stripe) 0 3px, var(--soft) 3px 8px); }
+.legend { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; margin-top: 1rem; }
+.legend span { display: flex; align-items: center; gap: .5rem; }
+.legend i { width: 1.25rem; height: .875rem; }
 .rate { grid-column: 1 / -1; color: var(--muted); }
 .lowest .rate { color: var(--text); font-weight: 700; }
 .count { font-weight: 700; font-variant-numeric: tabular-nums; text-align: right; }
@@ -79,17 +90,34 @@ summary { cursor: pointer; color: var(--mark); text-decoration: underline; text-
 .callout { max-width: 44rem; margin-top: 1.25rem; }
 .callout p { margin-top: .25rem; }
 
+.patterns { display: grid; gap: 2.5rem 3.5rem; margin-top: 1.5rem; }
+.patterns > * { min-width: 0; }
+.patterns h3 { font-size: 1.25rem; }
+@media (min-width: 60rem) { .patterns { grid-template-columns: 1fr 1fr; } }
+.heat { margin-top: 1.25rem; border-collapse: separate; border-spacing: 2px; }
+.heat th, .heat td { padding: .625rem .5rem; border: 0; }
+.heat thead th { color: var(--muted); font-size: .9375rem; font-weight: 400; line-height: 1.3; }
+.heat thead th + th, .heat td { text-align: center; }
+.heat tr > :first-child { padding-left: 0; }
+.heat tbody tr:hover { background: none; }
+.heat td { font-weight: 700; }
+.heat .low { outline: 3px solid var(--text); outline-offset: -3px; }
+.point { cursor: default; }
+
 .search { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; margin-top: 1.25rem; }
 input { width: 16rem; max-width: 100%; padding: .5rem .75rem; border: 1px solid var(--muted); border-radius: 4px; background: #fff; color: inherit; font: inherit; }
 .scroll { margin-top: 1rem; overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
-th, td { padding: .625rem 1.25rem .625rem 0; border-bottom: 1px solid var(--soft); text-align: left; vertical-align: bottom; }
+th, td { padding: .625rem 1.25rem .625rem 0; border-bottom: 1px solid var(--soft); text-align: left; vertical-align: baseline; }
+thead th { vertical-align: bottom; }
 .num { text-align: right; }
 tbody th { font-weight: 700; }
 th button { padding: 0; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; text-align: inherit; cursor: pointer; }
 th button:hover { text-decoration: underline; }
 tbody tr:hover { background: var(--soft); }
 details table { width: auto; }
+.cellbar { display: block; height: 5px; margin-top: 4px; background: var(--soft); }
+.cellbar i { display: block; height: 100%; background: var(--mark); }
 </style>
 </head>
 <body>
@@ -111,6 +139,7 @@ details table { width: auto; }
         <p class="big" id="star-value"></p>
         <p id="star-change"></p>
         <div id="chart"></div>
+        <p id="outlook" style="margin-top:.75rem"></p>
         <details><summary>Show as a table</summary><table id="chart-table"></table></details>
       </div>
       <div><h3>How we measure it</h3><dl id="measure"></dl></div>
@@ -118,14 +147,23 @@ details table { width: auto; }
   </section>
   <section>
     <h2>User journey</h2>
-    <p class="muted">What people ask themselves at each stage, and how well we answer.</p>
+    <p class="muted" id="journey-note"></p>
     <ol class="journey" id="journey"></ol>
   </section>
   <section>
     <h2>Funnel</h2>
     <p class="muted" id="funnel-intro"></p>
+    <div class="legend" aria-hidden="true"><span><i class="bar"></i>Reached this step</span><span><i class="lost"></i>Lost since the step before</span></div>
     <ol class="funnel" id="funnel"></ol>
     <div class="callout" id="callout"></div>
+  </section>
+  <section id="patterns" hidden>
+    <h2>Where to look</h2>
+    <p class="muted" id="patterns-note"></p>
+    <div class="patterns">
+      <div id="heat-box" hidden><h3 id="heat-title"></h3><p class="muted" id="heat-note"></p><table class="heat" id="heat"></table></div>
+      <div id="scatter-box" hidden><h3 id="scatter-title"></h3><p class="muted" id="scatter-note"></p><div id="scatter"></div></div>
+    </div>
   </section>
   <section>
     <h2 id="grid-title"></h2>
@@ -134,7 +172,7 @@ details table { width: auto; }
     <div class="scroll" id="scroll" tabindex="0" role="region" aria-labelledby="grid-title"><table id="grid"></table></div>
   </section>
 </main>
-<script type="application/json" id="data">{"product": "Data marketplace", "period": "November 2026", "previousPeriod": "October 2026", "sampleData": true, "vision": {"title": "2027 vision", "statement": "Anyone in the company can find data they trust and start using it within two days.", "goals": ["1,500 people a month use data they found here", "Access takes two days or less", "90% of data products are fully described"]}, "northStar": {"name": "People who used data they found here", "why": "Searches and page views show activity. This shows someone got what they came for.", "target": 1500, "targetDate": "December 2027", "funnelStep": "Used the data", "history": [["Dec 2025", 210], ["Jan 2026", 235], ["Feb 2026", 268], ["Mar 2026", 290], ["Apr 2026", 322], ["May 2026", 351], ["Jun 2026", 389], ["Jul 2026", 420], ["Aug 2026", 468], ["Sep 2026", 512], ["Oct 2026", 570], ["Nov 2026", 620]], "measure": [["What counts", "A person who searched, was given access and ran at least one query on that data"], ["Time window", "Calendar month, each person counted once"], ["Not counted", "Automated accounts, the marketplace team and people who already had access"], ["Source", "Marketplace events joined to data platform query logs"], ["Owner", "Marketplace product manager"]]}, "journey": [{"stage": "Find", "question": "Is there data for this?", "metric": "Searchers who open a data product", "value": 66, "target": 70, "format": "percent"}, {"stage": "Understand", "question": "Is it the right data, and can I trust it?", "metric": "Data products fully described", "value": 82, "target": 90, "format": "percent"}, {"stage": "Request", "question": "How do I get it?", "metric": "Started requests that are submitted", "value": 71, "target": 85, "format": "percent"}, {"stage": "Get access", "question": "When can I start?", "metric": "Median time to access", "value": 4, "target": 2, "format": "number", "unit": " days", "lowerIsBetter": true}, {"stage": "Use", "question": "Does it help me do my job?", "metric": "People who use the data again next month", "value": 58, "target": 55, "format": "percent"}], "funnel": {"unit": "people", "steps": [{"name": "Visited", "count": 4200, "previous": 4050}, {"name": "Searched", "count": 3150, "previous": 2997}, {"name": "Opened a data product", "count": 2080, "previous": 1918}, {"name": "Requested access", "count": 1040, "previous": 978}, {"name": "Given access", "count": 780, "previous": 704}, {"name": "Used the data", "count": 620, "previous": 570}], "note": "Next: test a shorter request form, and show sample rows before people ask for access."}, "grid": {"title": "Data products", "note": "The 10 most opened of 48 data products. One person can use several, so rows do not add up to the funnel.", "columns": [{"key": "name", "label": "Data product", "format": "text"}, {"key": "domain", "label": "Domain", "format": "text"}, {"key": "opened", "label": "Opened", "format": "number"}, {"key": "requested", "label": "Requested", "format": "number"}, {"key": "approved", "label": "Given access", "format": "number"}, {"key": "used", "label": "Used", "format": "number"}, {"key": "days", "label": "Median days to access", "format": "number"}, {"key": "quality", "label": "Quality checks passed", "format": "percent"}], "rows": [{"name": "Customer profile", "domain": "Customer", "opened": 412, "requested": 236, "approved": 151, "used": 118, "days": 6, "quality": 97}, {"name": "Daily sales", "domain": "Sales", "opened": 388, "requested": 221, "approved": 198, "used": 171, "days": 2, "quality": 99}, {"name": "Product list", "domain": "Product", "opened": 305, "requested": 142, "approved": 134, "used": 109, "days": 1, "quality": 98}, {"name": "Web visits", "domain": "Marketing", "opened": 287, "requested": 118, "approved": 96, "used": 74, "days": 3, "quality": 91}, {"name": "Supplier payments", "domain": "Finance", "opened": 241, "requested": 97, "approved": 58, "used": 44, "days": 7, "quality": 96}, {"name": "Campaign results", "domain": "Marketing", "opened": 226, "requested": 104, "approved": 88, "used": 63, "days": 3, "quality": 88}, {"name": "Stock levels", "domain": "Operations", "opened": 198, "requested": 91, "approved": 80, "used": 69, "days": 2, "quality": 95}, {"name": "Support tickets", "domain": "Customer", "opened": 184, "requested": 63, "approved": 41, "used": 27, "days": 5, "quality": 84}, {"name": "Delivery times", "domain": "Operations", "opened": 163, "requested": 72, "approved": 65, "used": 52, "days": 2, "quality": 93}, {"name": "Budget and forecast", "domain": "Finance", "opened": 149, "requested": 58, "approved": 31, "used": 22, "days": 8, "quality": 99}]}}</script>
+<script type="application/json" id="data">{"product": "Data marketplace", "period": "November 2026", "previousPeriod": "October 2026", "sampleData": true, "vision": {"title": "2027 vision", "statement": "Anyone in the company can find data they trust and start using it within two days.", "goals": ["1,500 people a month use data they found here", "Access takes two days or less", "90% of data products are fully described"]}, "northStar": {"name": "People who used data they found here", "why": "Searches and page views show activity. This shows someone got what they came for.", "target": 1500, "targetDate": "Dec 2027", "periodsToTarget": 13, "funnelStep": "Used the data", "history": [["Dec 2025", 210], ["Jan 2026", 235], ["Feb 2026", 268], ["Mar 2026", 290], ["Apr 2026", 322], ["May 2026", 351], ["Jun 2026", 389], ["Jul 2026", 420], ["Aug 2026", 468], ["Sep 2026", 512], ["Oct 2026", 570], ["Nov 2026", 620]], "measure": [["What counts", "A person who searched, was given access and ran at least one query on that data"], ["Time window", "Calendar month, each person counted once"], ["Not counted", "Automated accounts, the marketplace team and people who already had access"], ["Source", "Marketplace events joined to data platform query logs"], ["Owner", "Marketplace product manager"]]}, "journey": [{"stage": "Find", "question": "Is there data for this?", "metric": "Searchers who open a data product", "value": 66, "history": [58, 60, 61, 63, 64, 66], "target": 70, "format": "percent"}, {"stage": "Understand", "question": "Is it the right data, and can I trust it?", "metric": "Data products fully described", "value": 82, "history": [70, 72, 75, 78, 80, 82], "target": 90, "format": "percent"}, {"stage": "Request", "question": "How do I get it?", "metric": "Started requests that are submitted", "value": 71, "history": [74, 73, 73, 72, 72, 71], "target": 85, "format": "percent"}, {"stage": "Get access", "question": "When can I start?", "metric": "Median time to access", "value": 4, "history": [6, 5.5, 5, 5, 4.5, 4], "target": 2, "format": "number", "unit": " days", "lowerIsBetter": true}, {"stage": "Use", "question": "Does it help me do my job?", "metric": "People who use the data again next month", "value": 58, "history": [51, 52, 54, 55, 57, 58], "target": 55, "format": "percent"}], "funnel": {"unit": "people", "steps": [{"name": "Visited", "count": 4200, "previous": 4050}, {"name": "Searched", "count": 3150, "previous": 2997}, {"name": "Opened a data product", "count": 2080, "previous": 1918}, {"name": "Requested access", "count": 1040, "previous": 978}, {"name": "Given access", "count": 780, "previous": 704}, {"name": "Used the data", "count": 620, "previous": 570}], "note": "Next: test a shorter request form, and show sample rows before people ask for access."}, "patterns": {"note": "Based on the 10 data products in the table below. A person counts once for each data product.", "heatmap": {"title": "Which domains lose people, and where", "note": "Share who continue between steps. The outlined cell is the lowest.", "groupBy": "domain", "steps": ["opened", "requested", "approved", "used"]}, "scatter": {"title": "Longer waits go with less use", "note": "Each dot is a data product. This shows a pattern, not a proven cause.", "x": "days", "part": "used", "whole": "requested", "yLabel": "Requesters who used the data"}}, "grid": {"title": "Data products", "note": "The 10 most opened of 48 data products. One person can use several, so rows do not add up to the funnel.", "columns": [{"key": "name", "label": "Data product", "format": "text"}, {"key": "domain", "label": "Domain", "format": "text"}, {"key": "opened", "label": "Opened", "format": "number", "bar": true}, {"key": "requested", "label": "Requested", "format": "number"}, {"key": "approved", "label": "Given access", "format": "number"}, {"key": "used", "label": "Used", "format": "number", "bar": true}, {"key": "days", "label": "Median days to access", "format": "number"}, {"key": "quality", "label": "Quality checks passed", "format": "percent"}], "rows": [{"name": "Customer profile", "domain": "Customer", "opened": 412, "requested": 236, "approved": 151, "used": 118, "days": 6, "quality": 97}, {"name": "Daily sales", "domain": "Sales", "opened": 388, "requested": 221, "approved": 198, "used": 171, "days": 2, "quality": 99}, {"name": "Product list", "domain": "Product", "opened": 305, "requested": 142, "approved": 134, "used": 109, "days": 1, "quality": 98}, {"name": "Web visits", "domain": "Marketing", "opened": 287, "requested": 118, "approved": 96, "used": 74, "days": 3, "quality": 91}, {"name": "Supplier payments", "domain": "Finance", "opened": 241, "requested": 97, "approved": 58, "used": 44, "days": 7, "quality": 96}, {"name": "Campaign results", "domain": "Marketing", "opened": 226, "requested": 104, "approved": 88, "used": 63, "days": 3, "quality": 88}, {"name": "Stock levels", "domain": "Operations", "opened": 198, "requested": 91, "approved": 80, "used": 69, "days": 2, "quality": 95}, {"name": "Support tickets", "domain": "Customer", "opened": 184, "requested": 63, "approved": 41, "used": 27, "days": 5, "quality": 84}, {"name": "Delivery times", "domain": "Operations", "opened": 163, "requested": 72, "approved": 65, "used": 52, "days": 2, "quality": 93}, {"name": "Budget and forecast", "domain": "Finance", "opened": 149, "requested": 58, "approved": 31, "used": 22, "days": 8, "quality": 99}]}}</script>
 <script>
 const data = JSON.parse(document.getElementById('data').textContent);
 const $ = (id) => document.getElementById(id);
@@ -152,6 +190,41 @@ const svg = (tag, attrs, text) => {
 const num = (value) => value.toLocaleString('en-US', { maximumFractionDigits: 2 });
 const show = (value, { format, unit = '' }) =>
   value === null || value === undefined ? 'No data' : format === 'text' ? value : format === 'percent' ? `${num(value)}%` : num(value) + unit;
+
+// Everything the charts draw, worked out once. To use a charting library instead, read window.dashboardCharts.
+function chartData({ northStar, journey, funnel, patterns = {}, grid }) {
+  const values = northStar.history.map(([, value]) => value);
+  const ahead = northStar.periodsToTarget || 0;
+  const recent = Math.min(3, values.length - 1); // pace is the average change over up to three periods
+  const pace = (values.at(-1) - values.at(-1 - recent)) / recent;
+  const limit = northStar.format === 'percent' ? 100 : Infinity;
+  const column = (key) => grid.columns.find((c) => c.key === key);
+  const share = (part, whole) => (whole ? (part / whole) * 100 : 0);
+  const out = {
+    trend: { labels: northStar.history.map(([label]) => label), values, target: northStar.target, ahead, recent, pace,
+      projected: ahead ? Math.round(Math.max(0, Math.min(limit, values.at(-1) + pace * ahead)) * (limit === 100 ? 10 : 1)) / (limit === 100 ? 10 : 1) : null },
+    journey: journey.map((s) => ({ stage: s.stage, value: s.value, target: s.target, history: s.history || [],
+      max: s.format === 'percent' ? 100 : Math.max(s.value, s.target) * 1.25 || 1 })),
+    funnel: funnel.steps.map((s, i, all) => ({ name: s.name, count: s.count, lost: i ? all[i - 1].count - s.count : 0,
+      rate: i ? share(s.count, all[i - 1].count) : null,
+      previousRate: i && typeof s.previous === 'number' ? share(s.previous, all[i - 1].previous) : null })),
+  };
+  if (patterns.heatmap) {
+    const { groupBy, steps } = patterns.heatmap;
+    const names = [...new Set(grid.rows.map((row) => row[groupBy]).filter(Boolean))];
+    const total = (name, key) => grid.rows.filter((row) => row[groupBy] === name && steps.every((k) => typeof row[k] === 'number')).reduce((sum, row) => sum + row[key], 0);
+    out.heatmap = { rowLabel: column(groupBy).label, rows: names, columns: steps.slice(1).map((key, i) => `${column(steps[i]).label} to ${column(key).label.toLowerCase()}`),
+      values: names.map((name) => steps.slice(1).map((key, i) => (total(name, steps[i]) ? share(total(name, key), total(name, steps[i])) : null))) };
+  }
+  if (patterns.scatter) {
+    const { x, part, whole, yLabel } = patterns.scatter;
+    out.scatter = { xLabel: column(x).label, yLabel,
+      points: grid.rows.filter((row) => [x, part, whole].every((key) => typeof row[key] === 'number') && row[whole] > 0)
+        .map((row) => ({ name: row[grid.columns[0].key], x: row[x], y: share(row[part], row[whole]) })) };
+  }
+  return out;
+}
+const charts = window.dashboardCharts = chartData(data);
 
 // Vision
 $('product').textContent = data.product;
@@ -182,44 +255,71 @@ function niceStep(max) {
   const power = 10 ** Math.floor(Math.log10(rough));
   return [1, 2, 2.5, 5, 10].map((n) => n * power).find((n) => n >= rough);
 }
-function drawChart() {
+const makeTip = () => {
+  const tip = el('div', { className: 'tip', hidden: true });
+  tip.setAttribute('role', 'status');
+  return tip;
+};
+const moveTip = (tip, text, x, width) => {
+  tip.textContent = text;
+  tip.hidden = false;
+  tip.style.left = `${Math.max(0, Math.min(width - tip.offsetWidth, x - tip.offsetWidth / 2))}px`;
+};
+function drawTrend() {
+  const { values, labels, target, ahead, projected } = charts.trend;
   const box = $('chart');
-  const width = box.clientWidth, height = 260, left = 48, right = 16, top = 28, bottom = 28;
-  const max = Math.max(star.target, ...points.map((p) => p[1])) || 1;
+  const width = box.clientWidth, height = 280, left = 48, top = 28, bottom = 28;
+  const right = ahead ? 112 : 16;
+  const max = Math.max(target, projected ?? 0, ...values) || 1;
   const step = niceStep(max);
   const ceiling = Math.ceil(max / step) * step;
-  const x = (i) => left + (i * (width - left - right)) / (points.length - 1);
+  const slots = values.length - 1 + ahead;
+  const x = (i) => left + (i * (width - left - right)) / slots;
   const y = (value) => height - bottom - (value / ceiling) * (height - top - bottom);
+  const now = values.length - 1, end = width - right;
+  const outlook = ahead ? ` At the recent pace it reaches ${starText(projected)} by ${star.targetDate}.` : '';
   const chart = svg('svg', { viewBox: `0 0 ${width} ${height}`, height, role: 'img', tabindex: 0,
-    'aria-label': `${star.name}, ${points[0][0]} to ${lastLabel}: from ${starText(points[0][1])} to ${starText(last)}, against a target of ${starText(star.target)}. Use the arrow keys to read each period.` });
+    'aria-label': `${star.name}, ${labels[0]} to ${labels[now]}: from ${starText(values[0])} to ${starText(values[now])}, against a target of ${starText(target)}.${outlook} Use the arrow keys to read each period.` });
   for (let tick = 0; tick <= ceiling + step / 2; tick += step) {
-    chart.append(svg('line', { x1: left, x2: width - right, y1: y(tick), y2: y(tick), stroke: 'var(--soft)' }),
+    chart.append(svg('line', { x1: left, x2: end, y1: y(tick), y2: y(tick), stroke: 'var(--soft)' }),
       svg('text', { x: left - 8, y: y(tick) + 5, 'text-anchor': 'end' }, num(tick)));
   }
-  chart.append(svg('line', { x1: left, x2: width - right, y1: y(star.target), y2: y(star.target), stroke: 'var(--muted)', 'stroke-width': 2, 'stroke-dasharray': '6 5' }),
-    svg('text', { x: left + 4, y: y(star.target) - 8 }, `Target ${starText(star.target)}`),
-    svg('text', { x: left, y: height - 6 }, points[0][0]),
-    svg('text', { x: width - right, y: height - 6, 'text-anchor': 'end' }, lastLabel),
-    svg('polyline', { points: points.map((p, i) => `${x(i)},${y(p[1])}`).join(' '), fill: 'none', stroke: 'var(--mark)', 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+  const path = values.map((value, i) => `${x(i)},${y(value)}`).join(' ');
+  chart.append(svg('polygon', { points: `${x(0)},${y(0)} ${path} ${x(now)},${y(0)}`, fill: 'var(--mark)', opacity: 0.12 }));
+  chart.append(svg('text', { x: left, y: height - 6 }, labels[0]));
+  if (ahead) {
+    // Two ways forward: the path to the target, and the recent pace carried on.
+    chart.append(
+      svg('line', { x1: x(now), y1: y(values[now]), x2: end, y2: y(target), stroke: 'var(--muted)', 'stroke-width': 2, 'stroke-dasharray': '7 5' }),
+      svg('line', { x1: x(now), y1: y(values[now]), x2: end, y2: y(projected), stroke: 'var(--mark)', 'stroke-width': 2, 'stroke-dasharray': '2 5' }));
+    const gap = Math.max(0, 18 - Math.abs(y(target) - y(projected))) / 2;
+    const up = target >= projected ? 1 : -1; // keep the two labels apart when the lines end close together
+    chart.append(svg('text', { x: end + 8, y: y(target) + 5 - gap * up }, `Target ${starText(target)}`),
+      svg('text', { x: end + 8, y: y(projected) + 5 + gap * up }, `This pace ${starText(projected)}`),
+      svg('text', { x: end, y: height - 6, 'text-anchor': 'middle' }, star.targetDate));
+    if (width > 520) chart.append(svg('text', { x: x(now), y: height - 6, 'text-anchor': 'middle' }, labels[now]));
+  } else {
+    chart.append(svg('line', { x1: left, x2: end, y1: y(target), y2: y(target), stroke: 'var(--muted)', 'stroke-width': 2, 'stroke-dasharray': '7 5' }),
+      svg('text', { x: left + 4, y: y(target) - 8 }, `Target ${starText(target)}`),
+      svg('text', { x: end, y: height - 6, 'text-anchor': 'end' }, labels[now]));
+  }
+  chart.append(svg('polyline', { points: path, fill: 'none', stroke: 'var(--mark)', 'stroke-width': 3, 'stroke-linejoin': 'round' }));
   const guide = svg('line', { y1: top, y2: height - bottom, stroke: 'var(--muted)', visibility: 'hidden' });
   const dot = svg('circle', { r: 6, fill: 'var(--mark)', stroke: 'var(--bg)', 'stroke-width': 2 });
   chart.append(guide, dot);
-  const tip = el('div', { className: 'tip', hidden: true });
-  tip.setAttribute('role', 'status');
-  let current = points.length - 1;
-  const place = (i) => { dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(points[i][1])); };
+  const tip = makeTip();
+  let current = now;
+  const place = (i) => { dot.setAttribute('cx', x(i)); dot.setAttribute('cy', y(values[i])); };
   const point = (i) => {
-    current = Math.max(0, Math.min(points.length - 1, i));
+    current = Math.max(0, Math.min(now, i));
     place(current);
     guide.setAttribute('x1', x(current)); guide.setAttribute('x2', x(current)); guide.setAttribute('visibility', 'visible');
-    tip.textContent = `${points[current][0]}: ${starText(points[current][1])}`;
-    tip.hidden = false;
-    tip.style.left = `${Math.max(0, Math.min(width - tip.offsetWidth, x(current) - tip.offsetWidth / 2))}px`;
+    moveTip(tip, `${labels[current]}: ${starText(values[current])}`, x(current), width);
   };
-  const clear = () => { tip.hidden = true; guide.setAttribute('visibility', 'hidden'); current = points.length - 1; place(current); };
+  const clear = () => { tip.hidden = true; guide.setAttribute('visibility', 'hidden'); place(current = now); };
   chart.addEventListener('pointermove', (event) => {
     const at = event.clientX - chart.getBoundingClientRect().left;
-    point(Math.round(((at - left) / (width - left - right)) * (points.length - 1)));
+    point(Math.round(((at - left) / (end - left)) * slots));
   });
   chart.addEventListener('pointerleave', clear);
   chart.addEventListener('blur', clear);
@@ -232,13 +332,12 @@ function drawChart() {
   place(current);
   box.replaceChildren(chart, tip);
 }
-drawChart();
-let drawnWidth = $('chart').clientWidth;
-new ResizeObserver(() => {
-  if ($('chart').clientWidth === drawnWidth) return;
-  drawnWidth = $('chart').clientWidth;
-  requestAnimationFrame(drawChart);
-}).observe($('chart'));
+
+if (charts.trend.ahead) {
+  const { projected, recent, target } = charts.trend;
+  const gap = target - projected;
+  $('outlook').textContent = `If it keeps the average pace of the last ${recent === 1 ? 'period' : `${recent} periods`}, it reaches ${starText(projected)} by ${star.targetDate}${gap > 0 ? `, ${star.format === 'percent' ? `${num(gap)} points` : starText(gap)} short of the target` : ' and meets the target'}.`;
+}
 
 // Journey: "Close" means within 10% of the target
 const shapes = {
@@ -250,7 +349,23 @@ function status({ value, target, lowerIsBetter }) {
   if (lowerIsBetter ? value <= target : value >= target) return 'Meets target';
   return (lowerIsBetter ? value <= target * 1.1 : value >= target * 0.9) ? 'Close' : 'Behind';
 }
-$('journey').append(...data.journey.map((stage) => {
+$('journey-note').textContent = `What people ask themselves at each stage, and how well we answer. Bars show today, with a mark at the target.${charts.journey.some((s) => s.history.length > 1) ? ' Lines show the recent trend, each on its own scale.' : ''}`;
+function sparkline(values, stage) {
+  const low = Math.min(...values), range = Math.max(...values) - low || 1;
+  const at = values.map((value, i) => [2 + (i * 96) / (values.length - 1), 36 - ((value - low) / range) * 32]);
+  const chart = svg('svg', { class: 'spark', viewBox: '0 0 100 40', preserveAspectRatio: 'none', role: 'img',
+    'aria-label': `Last ${values.length} periods: from ${show(values[0], stage)} to ${show(values.at(-1), stage)}` });
+  chart.append(svg('polyline', { points: at.map((p) => p.join()).join(' '), fill: 'none', stroke: 'var(--mark)', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' }),
+    // A zero-length round-capped line stays a circle when the chart is stretched.
+    svg('path', { d: `M${at.at(-1).join(' ')}h0`, stroke: 'var(--mark)', 'stroke-width': 8, 'stroke-linecap': 'round', 'vector-effect': 'non-scaling-stroke' }));
+  return chart;
+}
+$('journey').append(...data.journey.map((stage, i) => {
+  const { value, target, max, history } = charts.journey[i];
+  const bullet = el('div', { className: 'bullet' }, el('i'), el('b'));
+  bullet.setAttribute('aria-hidden', 'true');
+  bullet.firstChild.style.width = `${Math.min(100, (value / max) * 100)}%`;
+  bullet.lastChild.style.left = `${Math.min(100, (target / max) * 100)}%`;
   const state = status(stage);
   const icon = svg('svg', { viewBox: '0 0 16 16', 'aria-hidden': 'true' });
   icon.append(svg('path', { d: shapes[state][1], fill: shapes[state][0] }));
@@ -259,35 +374,118 @@ $('journey').append(...data.journey.map((stage) => {
     el('p', { className: 'muted', textContent: stage.question }),
     el('p', { className: 'value', textContent: show(stage.value, stage) }),
     el('p', { textContent: stage.metric }),
-    el('p', { className: 'status' }, icon, `${{ 'Meets target': 'Meets', Close: 'Close to', Behind: 'Behind' }[state]} ${show(stage.target, stage)} target`));
+    bullet,
+    el('p', { className: 'status' }, icon, `${{ 'Meets target': 'Meets', Close: 'Close to', Behind: 'Behind' }[state]} target of ${show(stage.target, stage)}`),
+    history.length > 1 ? sparkline(history, stage) : '');
 }));
 
 // Funnel
 const { steps, unit, note } = data.funnel;
-const rate = (i, key) => (steps[i - 1][key] ? Math.round((steps[i][key] / steps[i - 1][key]) * 100) : 0);
-const exact = (i) => (steps[i - 1].count ? steps[i].count / steps[i - 1].count : 1);
+const exact = (i) => (steps[i - 1].count ? charts.funnel[i].rate : 100);
 let lowest = 1;
 for (let i = 2; i < steps.length; i++) if (exact(i) < exact(lowest)) lowest = i;
 const compared = typeof steps[0].previous === 'number';
 $('funnel-intro').textContent = `Number of ${unit} at each step in ${data.period}, and the share who came from the step before${compared ? `, compared with ${data.previousPeriod}` : ''}.`;
 $('funnel').append(...steps.map((step, i) => {
-  const bar = el('div', { className: 'bar' });
+  const { lost, rate, previousRate } = charts.funnel[i];
+  const bar = el('div', { className: 'bar' }), gone = el('div', { className: 'lost' });
   bar.style.width = `${(step.count / steps[0].count) * 100}%`;
+  gone.style.width = `${(lost / steps[0].count) * 100}%`;
   return el('li', { className: i === lowest ? 'lowest' : '' },
     el('span', { className: 'name', textContent: step.name }),
     el('span', { className: 'count', textContent: num(step.count) }),
-    el('div', { className: 'track' }, bar),
-    el('span', { className: 'rate', textContent: i === 0 ? '' : `${rate(i, 'count')}% continued${compared ? `, was ${rate(i, 'previous')}%` : ''}` }));
+    el('div', { className: 'track' }, bar, gone),
+    el('span', { className: 'rate', textContent: i === 0 ? '' : `${Math.round(rate)}% continued${compared ? `, was ${Math.round(previousRate)}%` : ''}` }));
 }));
 $('callout').append(
   el('h3', { textContent: `Weakest step: ${steps[lowest].name}` }),
-  el('p', { textContent: `${rate(lowest, 'count')}% continue from “${steps[lowest - 1].name}”. ${num(steps[lowest - 1].count - steps[lowest].count)} ${unit} stopped here.` }));
+  el('p', { textContent: `${Math.round(charts.funnel[lowest].rate)}% continue from “${steps[lowest - 1].name}”. ${num(steps[lowest - 1].count - steps[lowest].count)} ${unit} stopped here.` }));
 if (note) $('callout').append(el('p', { textContent: note }));
+
+// Where to look: both charts are worked out from the grid rows
+const patterns = data.patterns || {};
+$('patterns').hidden = !charts.heatmap && !charts.scatter;
+$('patterns-note').textContent = patterns.note || '';
+if (charts.heatmap) {
+  const { rowLabel, rows: names, columns: pairs, values } = charts.heatmap;
+  const all = values.flat().filter((value) => value !== null);
+  const low = Math.min(...all), range = Math.max(...all) - low || 1;
+  $('heat-box').hidden = false;
+  $('heat-title').textContent = patterns.heatmap.title;
+  $('heat-note').textContent = patterns.heatmap.note || '';
+  $('heat').append(
+    el('thead', {}, el('tr', {}, ...[rowLabel, ...pairs].map((text) => el('th', { scope: 'col', textContent: text })))),
+    el('tbody', {}, ...names.map((name, r) => el('tr', {}, el('th', { scope: 'row', textContent: name }), ...values[r].map((value) => {
+      const cell = el('td', { textContent: value === null ? 'No data' : `${Math.round(value)}%`, className: value === low ? 'low' : '' });
+      // Stops at half strength so dark text stays readable on every cell.
+      if (value !== null) cell.style.background = `color-mix(in srgb, var(--mark) ${8 + ((value - low) / range) * 42}%, var(--bg))`;
+      return cell;
+    })))));
+}
+function drawScatter() {
+  const { xLabel, yLabel, points: dots } = charts.scatter;
+  const box = $('scatter');
+  const width = box.clientWidth, height = 340, left = 44, right = 16, top = 34, bottom = 48;
+  const maxX = Math.max(...dots.map((d) => d.x)) || 1, stepX = niceStep(maxX);
+  const maxY = Math.max(...dots.map((d) => d.y)) || 1, stepY = niceStep(maxY);
+  const endX = Math.ceil(maxX / stepX) * stepX, endY = Math.ceil(maxY / stepY) * stepY;
+  const x = (value) => left + (value / endX) * (width - left - right);
+  const y = (value) => height - bottom - (value / endY) * (height - top - bottom);
+  const chart = svg('svg', { viewBox: `0 0 ${width} ${height}`, height, role: 'group', 'aria-label': `${yLabel} against ${xLabel.toLowerCase()}` });
+  for (let tick = 0; tick <= endY + stepY / 2; tick += stepY) chart.append(
+    svg('line', { x1: left, x2: width - right, y1: y(tick), y2: y(tick), stroke: 'var(--soft)' }),
+    svg('text', { x: left - 8, y: y(tick) + 5, 'text-anchor': 'end' }, `${num(tick)}%`));
+  for (let tick = 0; tick <= endX + stepX / 2; tick += stepX) chart.append(svg('text', { x: x(tick), y: height - bottom + 20, 'text-anchor': 'middle' }, num(tick)));
+  chart.append(svg('text', { x: 0, y: 14 }, yLabel), svg('text', { x: width - right, y: height - 4, 'text-anchor': 'end' }, xLabel));
+  const tip = makeTip();
+  box.replaceChildren(chart, tip);
+  // Name a point only where its label is clear of every point and label. The tooltip names the rest.
+  const taken = dots.map((d) => ({ x: x(d.x) - 8, y: y(d.y) - 8, width: 16, height: 16 }));
+  const hits = (a, b) => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+  dots.forEach((d, i) => {
+    for (const [dx, anchor] of [[12, 'start'], [-12, 'end']]) {
+      const label = svg('text', { x: x(d.x) + dx, y: y(d.y) + 5, 'text-anchor': anchor }, d.name);
+      chart.append(label);
+      const area = label.getBBox();
+      if (area.x >= left && area.x + area.width <= width && !taken.some((other, k) => k !== i && hits(area, other))) { taken.push(area); break; }
+      label.remove();
+    }
+  });
+  dots.forEach((d) => {
+    const text = `${d.name}: ${num(d.x)}, ${Math.round(d.y)}%`;
+    const mark = svg('g', { class: 'point', tabindex: 0, role: 'img', 'aria-label': `${d.name}. ${xLabel}: ${num(d.x)}. ${yLabel}: ${Math.round(d.y)}%` });
+    mark.append(svg('circle', { cx: x(d.x), cy: y(d.y), r: 14, fill: 'transparent' }),
+      svg('circle', { cx: x(d.x), cy: y(d.y), r: 6, fill: 'var(--mark)', stroke: 'var(--bg)', 'stroke-width': 2 }));
+    const open = () => { moveTip(tip, text, x(d.x), width); tip.style.top = `${Math.max(0, y(d.y) - 46)}px`; };
+    mark.addEventListener('pointerenter', open);
+    mark.addEventListener('focus', open);
+    for (const type of ['pointerleave', 'blur']) mark.addEventListener(type, () => { tip.hidden = true; });
+    chart.append(mark);
+  });
+}
+if (charts.scatter) {
+  $('scatter-box').hidden = false;
+  $('scatter-title').textContent = patterns.scatter.title;
+  $('scatter-note').textContent = patterns.scatter.note || '';
+}
+
+// Charts drawn to fit are redrawn when their width changes
+for (const [id, draw] of [['chart', drawTrend], ['scatter', charts.scatter && drawScatter]]) {
+  if (!draw) continue;
+  draw();
+  let drawn = $(id).clientWidth;
+  new ResizeObserver(() => {
+    if ($(id).clientWidth === drawn) return;
+    drawn = $(id).clientWidth;
+    requestAnimationFrame(draw);
+  }).observe($(id));
+}
 
 // Details grid
 const { columns, rows } = data.grid;
 $('grid-title').textContent = data.grid.title;
 $('grid-note').textContent = data.grid.note || '';
+const largest = Object.fromEntries(columns.filter((c) => c.bar).map((c) => [c.key, c.format === 'percent' ? 100 : Math.max(...rows.map((row) => row[c.key] ?? 0)) || 1]));
 let sortKey = null, direction = 1;
 const heads = columns.map((column) => {
   const arrow = el('span');
@@ -319,6 +517,11 @@ function drawGrid() {
   body.replaceChildren(...visible.map((row) => el('tr', {}, ...columns.map((column, i) => {
     const cell = el(i === 0 ? 'th' : 'td', { className: column.format === 'text' ? '' : 'num', textContent: show(row[column.key], column) });
     if (i === 0) cell.scope = 'row';
+    if (column.bar && typeof row[column.key] === 'number') {
+      const fill = el('i');
+      fill.style.width = `${(row[column.key] / largest[column.key]) * 100}%`;
+      cell.append(el('span', { className: 'cellbar' }, fill));
+    }
     return cell;
   }))));
   $('shown').textContent = visible.length ? `Showing ${visible.length} of ${rows.length}` : 'No rows match. Try another word.';
