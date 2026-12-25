@@ -385,6 +385,7 @@ const CANDIDATES = [...EXAMPLES, ...MORE_EXAMPLES].map((example) => {
   const { goal } = understand(example);
   return { example, words: keyWords(`${example} ${goal} ${PROBLEMS.find((p) => p.goal === goal).triggers}`) };
 });
+let lastRandom = '';
 function closest(query) {
   const scores = CANDIDATES.map(() => 0);
   for (const word of keyWords(query)) {
@@ -393,7 +394,11 @@ function closest(query) {
     found.forEach((v, i) => { if (v) scores[i] += v / shared; });
   }
   const top = Math.max(...scores);
-  return { example: CANDIDATES[scores.indexOf(top)].example, matched: top > 0 };
+  if (top > 0) return { example: CANDIDATES[scores.indexOf(top)].example, matched: true };
+  // Nothing is close: pick any example, but not the one shown last time.
+  const others = CANDIDATES.filter((c) => c.example !== lastRandom);
+  lastRandom = others[Math.floor(Math.random() * others.length)].example;
+  return { example: lastRandom, matched: false };
 }
 function makeNeed(id, label, why, words) {
   const terms = Object.keys(words).map((text) => ({ text, kind: 'keyword', on: true }));
@@ -618,7 +623,7 @@ function standIn() {
   const { example, matched } = state.stand;
   return el('div', { className: 'stand-in' }, icon('gap'), el('div', {},
     el('b', {}, 'This is a mockup, so it only knows a few questions.'),
-    el('p', {}, matched ? 'I used the closest match to yours to show how it works:' : 'Nothing was close to yours, so I used an example to show how it works:'),
+    el('p', {}, matched ? 'I used the closest match to yours to show how it works:' : 'Nothing was close to yours, so I picked a random example to show how it works:'),
     el('p', { className: 'used' }, `“${example}”`)));
 }
 function render() {
