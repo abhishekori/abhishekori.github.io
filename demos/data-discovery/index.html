@@ -71,6 +71,10 @@ h1 { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-to
 .topic li button:hover { color: var(--link); text-decoration: underline; text-underline-offset: .2em; }
 .more { padding: .5rem 0; border: 0; background: none; color: var(--link); font-weight: 600; }
 
+/* Shown when an example stands in for a question the mockup doesn't know */
+.stand-in { display: flex; gap: .75rem; margin-bottom: 1.75rem; padding: 1rem 1.25rem; border: 2px dashed #b87c08; border-radius: 6px; background: var(--pale); }
+.stand-in > svg { width: 1.75rem; height: 1.75rem; }
+.stand-in .used { margin-top: .25rem; font-size: 1.125rem; font-weight: 600; }
 /* Steps */
 .flow { display: grid; grid-template-columns: repeat(5, 1fr); }
 .flow li { position: relative; display: grid; justify-items: center; align-content: start; gap: .25rem; text-align: center; line-height: 1.2; color: var(--muted); }
@@ -340,6 +344,17 @@ const EXAMPLES = [
   'We want to offer small businesses faster working capital loans without taking on more risk.',
 ];
 
+// One question for each remaining problem, used when a question isn't recognised.
+const MORE_EXAMPLES = [
+  'How can we stop stolen cards being used before the money moves?',
+  'Which customers should we offer a savings account to next?',
+  'Why are more customers complaining about our service this year?',
+  'Which repayment plan should we offer customers in hardship?',
+  'How much money could customers withdraw over the next month?',
+  'How can we lend fairly to people with little credit history?',
+  'How much could our trading portfolio lose if a counterparty fails?',
+];
+
 // ---------- Engine ----------
 const norm = (s) => ' ' + s.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim().split(' ')
   .map((w) => w.length > 3 && w.endsWith('s') && !/(ss|us|is)$/.test(w) ? w.slice(0, -1) : w).join(' ') + ' ';
@@ -357,6 +372,28 @@ function understand(query) {
     if (!needs.has(id) && Object.entries(words).flat(2).some((t) => has(text, t))) needs.set(id, 'You asked for this directly.');
   }
   return { goal: problem?.goal, explain: problem?.explain, needs: [...needs].map(([id, why]) => makeNeed(id, NEEDS[id][0], why, NEEDS[id][1])) };
+}
+// Closest example by string matching. Words are compared in three-letter pieces, so typos still match.
+const COMMON = new Set(norm('a about all an and any are as at be been before being best by can could do does find for from get have help how i if in into is it know like me more much my need next of on or our out over people should show that the their them they this to too us want we were what when which who why will with would year you your').trim().split(' '));
+const pieces = (w) => { const p = `  ${w} `; return Array.from({ length: p.length - 2 }, (_, i) => p.slice(i, i + 3)); };
+function alike(a, b) {
+  const x = pieces(a), y = pieces(b);
+  return 2 * x.filter((p) => y.includes(p)).length / (x.length + y.length);
+}
+const keyWords = (text) => [...new Set(norm(text).trim().split(' '))].filter((w) => w.length > 2 && !COMMON.has(w));
+const CANDIDATES = [...EXAMPLES, ...MORE_EXAMPLES].map((example) => {
+  const { goal } = understand(example);
+  return { example, words: keyWords(`${example} ${goal} ${PROBLEMS.find((p) => p.goal === goal).triggers}`) };
+});
+function closest(query) {
+  const scores = CANDIDATES.map(() => 0);
+  for (const word of keyWords(query)) {
+    const found = CANDIDATES.map((c) => Math.max(...c.words.map((w) => alike(word, w)))).map((v) => v >= 0.6 ? v : 0);
+    const shared = found.filter(Boolean).length; // a word found in every example says little
+    found.forEach((v, i) => { if (v) scores[i] += v / shared; });
+  }
+  const top = Math.max(...scores);
+  return { example: CANDIDATES[scores.indexOf(top)].example, matched: top > 0 };
 }
 function makeNeed(id, label, why, words) {
   const terms = Object.keys(words).map((text) => ({ text, kind: 'keyword', on: true }));
@@ -558,10 +595,11 @@ async function start(query, push = true) {
   document.body.classList.add('searched');
   $('search').hidden = false;
   scrollTo(0, 0);
-  state = { query, tab: 'products', edit: false, ...understand(query) };
-  if (!state.needs.length) return nothing();
+  let plan = understand(query), stand = null;
+  if (!plan.needs.length) { stand = closest(query); plan = understand(stand.example); }
+  state = { query, stand, tab: 'products', edit: false, ...plan };
   state.results = search(state.needs);
-  $('status').textContent = 'Searching';
+  $('status').textContent = stand ? `This is a mockup. Showing results for an example question instead: ${stand.example}` : 'Searching';
   const chips = [
     state.goal ? [el('span', { className: 'chip key' }, icon('target'), state.goal)] : [],
     state.needs.map((n) => el('span', { className: 'chip' }, icon(NEED_ICON[n.id]), n.label)),
@@ -569,21 +607,23 @@ async function start(query, push = true) {
     words('synonym').map((w) => el('span', { className: 'chip' }, w)),
   ];
   for (let i = 0; i < 5; i++) {
-    $('search').replaceChildren(flow(i), el('div', { className: 'cloud' }, i ? chips[i - 1] : []));
+    $('search').replaceChildren(standIn(), flow(i), el('div', { className: 'cloud' }, i ? chips[i - 1] : []));
     await wait(i ? 850 : 500);
     if (id !== run) return;
   }
   render();
 }
-function nothing() {
-  $('status').textContent = 'Question not recognised';
-  $('search').replaceChildren(el('div', { className: 'empty' }, icon('gap'),
-    el('h2', {}, 'I couldn’t tell what data this needs'),
-    el('p', {}, 'This mockup knows common banking problems. Pick a question above, or say what you want to predict or reduce.')));
+function standIn() {
+  if (!state.stand) return '';
+  const { example, matched } = state.stand;
+  return el('div', { className: 'stand-in' }, icon('gap'), el('div', {},
+    el('b', {}, 'This is a mockup, so it only knows a few questions.'),
+    el('p', {}, matched ? 'I used the closest match to yours to show how it works:' : 'Nothing was close to yours, so I used an example to show how it works:'),
+    el('p', { className: 'used' }, `“${example}”`)));
 }
 function render() {
   state.results = search(state.needs);
-  $('search').replaceChildren(flow(5), editor(), ...(state.results.length ? [summary(), results()] : [el('div', { className: 'empty' }, icon('gap'), el('h2', {}, 'Nothing matches these terms'), el('p', {}, 'Switch some back on, or add a keyword.'))]));
+  $('search').replaceChildren(standIn(), flow(5), editor(), ...(state.results.length ? [summary(), results()] : [el('div', { className: 'empty' }, icon('gap'), el('h2', {}, 'Nothing matches these terms'), el('p', {}, 'Switch some back on, or add a keyword.'))]));
   $('status').textContent = `${plural(state.results.length, 'data product')} found`;
 }
 const refocus = (key) => document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
